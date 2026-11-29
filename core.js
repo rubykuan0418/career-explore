@@ -62,8 +62,8 @@
     if (tool === 'future') return (d.words.length ? '關鍵字：' + d.words.join('、') + '｜' : '') + (d.alloc ? '比重：' + CG.FUTURE_ALLOC.map((l, i) => `${l}${d.alloc[i]}`).join('、') + '｜' : '') + CG.FUTURE_QS.filter(q => d.a[q[0]]).map(q => `${q[1]}：${d.a[q[0]]}`).join('｜');
     if (tool === 'odyssey') return d.plans.map((p, i) => `${CG.ODYSSEY[i].short}「${p.name || ''}」` + CG.ODY_GAUGES.map(([k, l]) => `${l}${p.g[k]}`).join('/')).join('｜');
     if (tool === 'cii') return `${d.name}${d.code ? '｜代碼 ' + d.code : ''}｜` + CG.RIASEC_ORDER.filter(k => d.scores[k] != null).map(k => `${k}${d.scores[k]}`).join(' ') + (d.note ? '｜' + d.note : '');
-    if (tool === 'intake') return [`稱呼：${d.nick || ''}`, `聯絡：${d.contact || ''}`, d.age, d.status, d.job, d.level ? `困擾程度 ${d.level}/10` : '', d.issue ? `主要議題：${d.issue}` : '', d.hope ? `期待：${d.hope}` : '', `錄音：${(d.rec || '').startsWith('同意') ? '同意' : '不同意'}`, `簽名：${d.sign}（${d.date}）`].filter(Boolean).join('｜');
-    if (tool === 'family') return d.people.filter(p => p.grp !== 'me').map(p => `${p.rel}${p.name ? '(' + p.name + ')' : ''}${p.job ? '：' + p.job : ''}${p.infl ? '，' + p.infl : ''}`).join('｜') + (d.q.some(Boolean) ? '｜' + d.q.filter(Boolean).join('｜') : '');
+    if (tool === 'intake') return [`稱呼：${CG.pn(d.nick)}`, `聯絡：${CG.pc(d.contact)}`, d.age, d.status, d.job, d.level ? `困擾程度 ${d.level}/10` : '', d.issue ? `主要議題：${d.issue}` : '', d.hope ? `期待：${d.hope}` : '', `錄音：${(d.rec || '').startsWith('同意') ? '同意' : '不同意'}`, `簽名：${CG.pn(d.sign)}（${d.date}）`].filter(Boolean).join('｜');
+    if (tool === 'family') return d.people.filter(p => p.grp !== 'me').map(p => `${p.rel}${p.name ? '(' + CG.pn(p.name) + ')' : ''}${p.job ? '：' + p.job : ''}${p.infl ? '，' + p.infl : ''}`).join('｜') + (d.q.some(Boolean) ? '｜' + d.q.filter(Boolean).join('｜') : '');
     if (tool === 'rainbow') return (d.age ? `現在 ${d.age} 歲｜` : '') + CG.RAINBOW_ROLES.map(([k, n]) => `${n} ` + d.lv[k].join('-')).join('，') + (d.focus && d.focus.length ? '｜想調整：' + d.focus.map(k => CG.RAINBOW_ROLES.find(r => r[0] === k)[1]).join('、') : '');
     if (tool === 'balance') return CG.BALANCE.map((n, i) => `${n} ${d.now[i]}→${d.ideal[i]}`).join('，') + (d.focus && d.focus.length ? '｜想先調整：' + d.focus.map(i => CG.BALANCE[i]).join('、') : '');
     return '';
@@ -316,7 +316,7 @@
           <p class="small" style="margin:6px 0 0">錄音：${e((d.rec || '').startsWith('同意') ? '同意' : '不同意')}</p>
           <div class="signline"><span class="serif">${e(CG.pn(d.sign))}</span><span class="tiny muted">${e(d.date)}</span></div></div></section>
         <section class="isec"><p class="sec">關於您</p><dl class="idl">${I.p2.map(row).join('')}</dl></section>
-        <section class="isec"><p class="sec">這次想談什麼</p><dl class="idl">${I.p3.map(row).join('')}</dl></section>`;
+        <section class="isec"><p class="sec">諮詢需求</p><dl class="idl">${I.p3.map(row).join('')}</dl></section>`;
     } else if (r.t === 'family') {
       body = `${CG.famTree(d.people, null, true)}
         <div class="stack mt">${d.people.filter(p => p.grp !== 'me' && (p.job || p.infl)).map(p => `<div class="fperson"><b>${e(p.rel)}${p.name ? ' ' + e(CG.pn(p.name)) : ''}</b>${p.job ? `<span class="small muted">　${e(p.job)}</span>` : ''}${p.infl ? `<p class="small">${e(p.infl)}</p>` : ''}</div>`).join('')}</div>
@@ -339,7 +339,7 @@
     }
     return `<article class="work">
       <div class="work-hd bg-${t.color}">
-        <div class="tiny muted">${e(r.n || '')}${r.at ? '・' + CG.fmtDate(r.at) : ''}${r.self ? '・諮詢師整理' : ''}</div>
+        <div class="tiny muted">${e(CG.pn(r.n))}${r.at ? '・' + CG.fmtDate(r.at) : ''}${r.self ? '・諮詢師整理' : ''}</div>
         <h2 class="serif">${t.name}</h2>
       </div>
       <div class="work-bd">${body}${r.note ? `<p class="sec mt">想說的話</p><p class="quote">${e(r.note)}</p>` : ''}</div>

@@ -160,8 +160,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
 
 @media print{
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .screen,.bigcard{opacity:1!important;transform:none!important}
   body{background:#fff}
-  .deco,.bottom,.noprint,.toast{display:none!important}
+  .deco,.bottom,.noprint,.toast,.back{display:none!important}
   .screen{padding:0;min-height:0}
   .frame{box-shadow:none}
 }
@@ -451,7 +453,7 @@ textarea.ftext{min-height:200px}
 .fperson{background:var(--card);border:1px solid var(--line);border-radius:18px 10px 20px 8px;padding:10px 14px}
 .fperson p{margin:4px 0 0}
 @media (min-width:900px){.fam-split{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)}}
-@media (min-width:900px){.resplit.wide1{grid-template-columns:1fr}.resplit.wide1 .frame{max-width:760px}}
+@media (min-width:900px){.resplit.wide1{grid-template-columns:1fr;max-width:820px}}
 
 /* ===== v11：同意書、個案資料、報告 ===== */
 .qform{max-width:680px}

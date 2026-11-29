@@ -194,12 +194,12 @@
   function resultHTML(c, it) {
     const r = it.result;
     return `<button class="back" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
-      <div class="resplit ${r.t === 'family' || r.t === 'odyssey' ? 'wide1' : ''}"><div><div class="frame">${CG.renderResult(r)}</div>${CG.CREDIT[r.t] ? `<p class="credit">${e(CG.CREDIT[r.t])}</p>` : ''}
-        ${r.t === 'family' ? `<section class="mt"><div class="row"><p class="sec grow" style="margin:0">正式家系圖（給督導）</p><button class="btn white" data-geno>下載圖片</button></div><div id="geno" style="margin-top:10px">${CG.genogram(r.d.people)}</div></section>` : ''}</div>
+      <div class="resplit wide1"><div><div class="frame">${CG.renderResult(r)}</div>${CG.CREDIT[r.t] ? `<p class="credit">${e(CG.CREDIT[r.t])}</p>` : ''}
+        ${r.t === 'family' ? `<section class="mt"><div class="row"><p class="sec grow" style="margin:0">正式家系圖（給督導）</p><button class="btn white noprint" data-geno>下載圖片</button></div><div id="geno" style="margin-top:10px">${CG.genogram(r.d.people)}</div></section>` : ''}</div>
       <div><p class="sec">文字摘要</p><p class="quote small">${e(CG.summary(r.t, r.d))}</p>
       ${r.note ? `<p class="sec mt">個案的話</p><p class="quote small">${e(r.note)}</p>` : ''}
-      <div class="row wrap mt"><button class="btn white" data-cs>複製摘要</button><button class="btn white" data-pr>列印 / PDF</button></div>
-      <p class="mt"><button class="linkbtn" data-delr style="color:var(--accent)">刪除這筆結果</button></p></div></div>`;
+      <div class="row wrap mt noprint"><button class="btn white" data-cs>複製摘要</button><button class="btn white" data-pr>列印 / PDF</button></div>
+      <p class="mt noprint"><button class="linkbtn" data-delr style="color:var(--accent)">刪除這筆結果</button></p></div></div>`;
   }
 
   function bind() {
@@ -225,7 +225,7 @@
     if (rep) on('[data-pr]', () => window.print());
     if (item) {
       const r = item.result;
-      on('[data-cs]', () => copy(`${c.code} ${CG.TOOLS[r.t].name}（${CG.fmtDate(r.at)}）\n${CG.summary(r.t, r.d)}${r.note ? '\n個案的話：' + r.note : ''}`));
+      on('[data-cs]', () => { const m = CG.maskPII; CG.maskPII = true; const t = `${c.code} ${CG.TOOLS[r.t].name}（${CG.fmtDate(r.at)}）\n${CG.summary(r.t, r.d)}${r.note ? '\n個案的話：' + r.note : ''}`; CG.maskPII = m; copy(t); });
       on('[data-pr]', () => window.print());
       on('[data-geno]', () => svgToPng(document.querySelector('#geno svg'), `家系圖-${c.code}-${stamp()}.png`));
       on('[data-delr]', async () => { if (await CG.ask('刪除這筆結果？', '', '刪除')) { delete item.result; item.seen = false; save(); go(c.code); } });

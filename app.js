@@ -556,7 +556,7 @@
       <div class="qf"><label class="lab" for="q-sign">簽名<span class="req">必填</span></label><p class="qhint">請輸入您的全名，作為電子簽名。</p><input class="field signf" id="q-sign" data-k="sign" value="${e(v.sign || '')}" autocomplete="name"></div>
       <div class="qf"><label class="lab" for="q-date">簽署日期<span class="req">必填</span></label><input class="field" type="date" id="q-date" data-k="date" value="${e(v.date || '')}" style="max-width:220px"></div>`;
     else if (pg === 1) body = `<h2 class="serif qh">第二部分｜關於您</h2><p class="muted small">以下資料只用於了解您的背景，選填的題目可以略過。</p>${I.p2.map(field).join('')}`;
-    else body = `<h2 class="serif qh">第三部分｜這次想談什麼</h2><p class="muted small">寫下您想到的就好，不用完整。第一次晤談時，我們會再一起聊。</p>${I.p3.map(field).join('')}`;
+    else body = `<h2 class="serif qh">第三部分｜諮詢需求</h2><p class="muted small">寫下您想到的就好，不用完整。第一次晤談時，我們會再一起聊。</p>${I.p3.map(field).join('')}`;
     view(`<div class="row"><span class="grow sec" style="margin:0">諮詢同意書與晤談前問卷</span><span class="count"><b>${pg + 1}</b> / 3</span></div>
       <div class="prog">${[0, 1, 2].map(i => `<i class="${i <= pg ? 'on' : ''}"></i>`).join('')}</div><div class="qform">${body}</div>`,
       `${pg > 0 ? `<button class="btn white" data-prev>上一頁</button>` : ''}<span class="grow"></span><button class="btn solid" id="nx">${pg < 2 ? '下一頁' : '送出'}</button>`);
