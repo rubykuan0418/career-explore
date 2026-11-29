@@ -16,6 +16,7 @@
   /* ---------- 儲存 ---------- */
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { s: {} }; } catch (x) { return { s: {} }; } };
   const store = load();
+  if (!store.s || typeof store.s !== 'object') store.s = {};
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (x) { } };
 
   let S = null; // 目前的諮詢 { cs, prog, result, sent }
