@@ -74,7 +74,21 @@
     if (j && j.result.d.disliked) ctx.dislikes = j.result.d.disliked.map(id => CG.JOB[id].name);
     return Object.keys(ctx).length ? ctx : undefined;
   };
-  const caseLink = (c, it, self) => siteBase() + '#c=' + CG.encode({ v: 1, id: it.id, cn: c.code, n: c.nick, t: it.t, m: it.m, s: it.s, by: D.settings.name, e: D.settings.endpoint || undefined, ctx: it.t === 'future' ? caseCtx(c) : undefined, self: self ? 1 : undefined });
+  // 連結只帶必要資料：預設的話、署名、收件網址都由網站本身補上，網址才會短
+  const caseLink = (c, it, self) => {
+    const st = D.settings, T = CG.TOOLS[it.t], o = { id: it.id, cn: c.code, t: it.t };
+    if (c.nick) o.n = c.nick;
+    if (it.s) o.s = it.s;
+    if (it.m && it.m.trim() !== (T.msg || '').trim()) o.m = it.m;
+    if (st.name && st.name !== CG.SITE.name) o.by = st.name;
+    if (st.endpoint && st.endpoint !== CG.SITE.endpoint) o.e = st.endpoint;
+    if (it.t === 'future') o.ctx = caseCtx(c);
+    if (self) o.self = 1;
+    // 只有基本資料時用更短的寫法：#k=工具.代號.編號.第幾次.稱呼
+    if (Object.keys(o).every(k => ['id', 'cn', 't', 'n', 's'].includes(k)))
+      return siteBase() + '#k=' + [o.t, o.cn, o.id, o.s || '', o.n || ''].map(x => encodeURIComponent(x).replace(/\./g, '%2E')).join('.');
+    return siteBase() + '#c=' + CG.encode(o);
+  };
   const last = c => Math.max(c.created || 0, ...c.items.map(i => (i.result && i.result.at) || i.at || 0));
   const newOnes = c => c.items.filter(i => i.result && !i.seen).length;
   const go = (code, it = null, r = false) => { sel = code; item = it; rep = r; render(); window.scrollTo(0, 0); };

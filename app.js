@@ -39,9 +39,15 @@
   function start() {
     const p = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
     if (p.get('r')) { CG.unpack(p.get('r')).then(r => r && CG.TOOLS[r.t] ? showShared(r) : home('這個連結好像不完整，請再跟諮詢師確認一次。')); return; }
-    if (p.get('c')) {
-      const cs = CG.decode(p.get('c'));
+    if (p.get('c') || p.get('k')) {
+      let cs;
+      if (p.get('k')) {
+        const raw = (location.hash.match(/[#&]k=([^&]*)/) || location.search.match(/[?&]k=([^&]*)/) || [])[1] || '';
+        const [t, cn, id, s, ...n] = raw.split('.').map(x => { try { return decodeURIComponent(x); } catch (z) { return x; } });
+        cs = id && t ? { id, cn, t, s: s || undefined, n: n.join('.') || undefined } : null;
+      } else cs = CG.decode(p.get('c'));
       if (!cs || !CG.TOOLS[cs.t] || CG.TOOLS[cs.t].counselorOnly) return home('這個連結好像不完整，請再跟諮詢師確認一次。');
+      if (cs) { cs.by = cs.by || CG.SITE.name; cs.e = cs.e || CG.SITE.endpoint || undefined; }
       S = store.s[cs.id] || { cs, prog: null, result: null, sent: null };
       S.cs = cs; save();
       return S.result ? done() : (S.prog ? run() : welcome());
