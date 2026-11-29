@@ -50,14 +50,44 @@
   }
 
   function home(err) {
-    const list = Object.values(store.s).filter(x => x.result).sort((a, b) => b.result.at - a.result.at);
-    view(`<p class="sec">CAREER EXPLORATION</p><h1 class="serif" style="font-size:34px">生涯探索</h1>${CG.FLOURISH}
-      ${err ? `<div class="card mt">${e(err)}</div>` : `<p class="muted">請用諮詢師傳給你的連結開啟。</p>`}
-      ${list.length ? `<p class="sec mt">我的結果</p><div class="homelist">${list.map(x => `
-        <button class="listrow" data-id="${e(x.cs.id)}"><i class="dot bg-${CG.TOOLS[x.cs.t].color}"></i>
-          <span class="grow"><b>${CG.TOOLS[x.cs.t].name}</b><br><span class="tiny muted">${CG.fmtDate(x.result.at)}</span></span>${IC.next}</button>`).join('')}</div>
-        <p class="privacy">${IC.lock}<span>這些結果只存在這台裝置上。</span></p>` : ''}`);
-    on('[data-id]', el => { S = store.s[el.dataset.id]; history.replaceState(null, '', location.pathname + '#c=' + CG.encode(S.cs)); done(); });
+    const W = CG.SITE;
+    view(`${err ? `<div class="card" style="margin-bottom:18px">${e(err)}</div>` : ''}
+      <section class="landing split">
+        <div class="split-a"><p class="sec">CAREER EXPLORATION ・ 生涯諮詢</p>
+          <h1 class="serif land-h">${e(W.name)}</h1><p class="land-tag serif">${e(W.tagline)}</p>${CG.FLOURISH}
+          <section class="toolart bg-pink land-art"><i class="cut"></i><i class="cut2"></i>
+            <p class="tiny muted" style="margin:0">可以一起聊</p>
+            <div class="row wrap" style="margin-top:8px">${W.topics.map(x => `<span class="chip white">${e(x)}</span>`).join('')}</div></section>
+          <p class="sec mt">關於我</p>
+          <div class="land-stats">${W.stats.map(([n, u, l]) => `<div><b class="serif">${e(n)}<small>${e(u)}</small></b><span>${e(l)}</span></div>`).join('')}</div>
+          <div class="land-about">${W.about.map(x => `<p>${e(x)}</p>`).join('')}</div>
+          ${W.linkedin ? `<a class="btn white mt" href="${e(W.linkedin)}" target="_blank" rel="noopener">在 LinkedIn 看完整經歷 ↗</a>` : ''}</div>
+        <div class="split-b">
+          <div class="pricecard"><span class="tiny muted">諮詢費用</span><div class="price serif">${e(W.price)}<small>${e(W.unit)}</small></div>
+            <ul>${W.how.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>
+          <form class="applyform" id="apply" novalidate>
+            <h2 class="serif">申請諮詢</h2><p class="muted small" style="margin:2px 0 10px">留下聯絡方式，我有空時會回覆你。</p>
+            <label class="lab" for="ap-n">怎麼稱呼你</label><input class="field" id="ap-n" maxlength="30" autocomplete="name">
+            <label class="lab mt" for="ap-e">Email</label><input class="field" id="ap-e" type="email" maxlength="80" autocomplete="email">
+            <label class="lab mt" for="ap-m">想聊什麼（可不填）</label><textarea class="field" id="ap-m" maxlength="500" style="min-height:80px"></textarea>
+            <button class="btn solid block mt" type="submit">送出申請</button>
+            <p class="tiny muted" style="margin:8px 0 0">你的資料只會用來回覆你，不會公開或提供給其他人。</p>
+          </form></div>
+      </section>
+      <p class="tiny muted center mt">已經收到諮詢師的連結了嗎？直接打開那個連結就可以開始。</p>`);
+    document.getElementById('apply').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const n = document.getElementById('ap-n').value.trim(), em = document.getElementById('ap-e').value.trim(), m = document.getElementById('ap-m').value.trim();
+      if (!n) return toast('請填寫怎麼稱呼你');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return toast('Email 好像不太對，再確認一下');
+      const f = document.getElementById('apply'), b = f.querySelector('button');
+      if (!W.endpoint) return toast('目前暫時無法線上申請，請稍後再試');
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+      try {
+        await fetch(W.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'apply', name: n, email: em, msg: m }) });
+        f.innerHTML = `<div class="center" style="padding:20px 0"><div class="done-ic">${IC.check}</div><h2 class="serif">收到了，謝謝你</h2><p class="muted small">我會盡快用 Email 回覆你。</p></div>`;
+      } catch (x) { b.disabled = false; b.textContent = '送出申請'; toast('沒有送出去，可能是網路不穩，請再試一次'); }
+    });
   }
 
   function welcome() {

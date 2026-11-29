@@ -511,3 +511,21 @@ textarea.ftext{min-height:200px}
 .xgrid .field{min-height:44px;text-align:center}
 .xscores{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);margin-top:8px}
 .xscores b{color:var(--ink)}
+
+/* ===== v13：首頁介紹與申請 ===== */
+.land-h{font-size:46px;margin-top:4px}
+.land-tag{font-size:21px;color:var(--ink2);margin:6px 0 0;line-height:1.5}
+.land-art{margin-top:16px}
+.land-about p{margin:0 0 8px;font-size:15.5px;line-height:1.75}
+.pricecard{background:var(--card);border-radius:26px 14px 28px 12px;padding:18px 20px;border:1px solid var(--line)}
+.price{font-size:38px;line-height:1.2;margin-top:2px}
+.price small{font-family:var(--sans);font-size:14px;color:var(--ink2);margin-left:8px;font-weight:400}
+.pricecard ul{margin:10px 0 0;padding-left:18px;font-size:15px;line-height:1.8}
+.applyform{background:var(--card);border-radius:26px 14px 28px 12px;padding:18px 20px;margin-top:14px;border:1px solid var(--line)}
+.applyform h2{font-size:26px}
+@media (min-width:900px){.landing{margin-top:20px}.land-h{font-size:58px}}
+.land-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.land-stats div{background:var(--card);border:1px solid var(--line);border-radius:18px 10px 20px 9px;padding:10px 12px}
+.land-stats b{display:block;font-size:28px;line-height:1.15}
+.land-stats b small{font-family:var(--sans);font-size:13px;font-weight:400;margin-left:2px;color:var(--ink2)}
+.land-stats span{font-size:13px;color:var(--ink2)}

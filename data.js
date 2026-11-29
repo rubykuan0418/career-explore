@@ -1,6 +1,24 @@
 /* 生涯探索 — 工具內容（文字為自行撰寫） */
 window.CG = window.CG || {};
 
+/* 首頁介紹與申請諮詢（endpoint 填上 Google 試算表收件網址後，申請表單才會送出） */
+CG.SITE = {
+  endpoint: 'https://script.google.com/macros/s/AKfycbwb59-0HE4UDEU3Un_c4JUvV9l35fRO1JcwHkrzVozlAI729kAVz6z459ZZNq3DZ6sK/exec',
+  name: 'Ruby.K',
+  tagline: '陪你把卡住的想法，整理成看得見的方向',
+  linkedin: 'https://www.linkedin.com/in/rubykuan/',
+  stats: [['23', '年', '科技業'], ['18', '年', '管理職'], ['講者', '', '多種主題']],
+  about: [
+    '長年做數位產品策略：提出假設、擬定計畫，再把產品藍圖一步步做出來。',
+    '專注產品設計，習慣用以使用者為中心的方法，從人的需要出發找答案。',
+    '正在接受職游 × PAC 的 CDA 國際生涯發展諮詢師培訓，以專業督導為支持。'
+  ],
+  topics: ['不知道下一步往哪走', '想轉職但不確定', '工作失去熱情', '想找到人生主線', '在穩定與夢想之間拉扯'],
+  how: ['線上或台北實體', '每次 60 分鐘', '搭配興趣、價值、職能牌卡等工具'],
+  price: 'NT$2,200',
+  unit: '每 60 分鐘'
+};
+
 CG.TOOLS = {
   cii: { name: '外部測驗', sub: '正式量表結果紀錄', min: 0, color: 'sky', counselorOnly: true, msg: '' },
   intake: { name: '諮詢同意書', sub: '同意書與晤談前問卷', min: 10, color: 'sand',
