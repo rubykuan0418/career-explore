@@ -7,6 +7,8 @@
     next: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
     plus: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     sync: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>',
+    eye: '<svg class="ic" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeoff: '<svg class="ic" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>',
     gear: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4L17 7M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6"/></svg>'
   };
   const DEF = { settings: { name: 'Ruby.K', site: 'https://rubykuan0418.github.io/career-explore/', endpoint: CG.SITE.endpoint || '', key: '' }, cases: [] };
@@ -18,6 +20,8 @@
   let pushTimer = null;
   const save = (local) => {
     D.updated = Date.now();
+    let cur = null; try { cur = sel; } catch (z) {}
+    if (!local && cur) { const c = D.cases.find(x => x.code === cur); if (c) c.mod = D.updated; }
     try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) { toast('瀏覽器無法儲存，請先備份資料'); }
     if (!local && cloudOn()) { clearTimeout(pushTimer); pushTimer = setTimeout(pushCloud, 1500); }
   };
@@ -36,13 +40,21 @@
       const { endpoint, key } = D.settings;
       const j = await (await fetch(endpoint + (endpoint.includes('?') ? '&' : '?') + 'action=load&key=' + encodeURIComponent(key))).json();
       if (j.error) throw new Error(j.error);
-      if (j.data) {
-        const remote = JSON.parse(j.data);
-        if (force || (remote.updated || 0) > (D.updated || 0)) {
-          const keep = D.settings; D = remote; D.settings = Object.assign({}, DEF.settings, remote.settings, { endpoint: keep.endpoint, key: keep.key, cloud: true });
-          save(true); render(); toast('已載入雲端最新資料');
-        } else if ((remote.updated || 0) < (D.updated || 0)) pushCloud();
-      } else pushCloud();
+      const remote = j.data ? JSON.parse(j.data) : { cases: [] };
+      // 合併兩邊：不同個案都保留；同一個案取較新修改的版本；刪掉的個案不會被另一台裝置救回來
+      const del = Object.assign({}, remote.deleted || {});
+      Object.entries(D.deleted || {}).forEach(([k, t]) => { del[k] = Math.max(del[k] || 0, t); });
+      const m = new Map(), ts = c => c.mod || c.created || 0;
+      const free = () => { let n = 1; while (m.has('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
+      const put = c => { const t = del[c.code]; if (t && ts(c) <= t) return; const o = m.get(c.code);
+        if (o && o.created && c.created && o.created !== c.created) { c.code = free(); m.set(c.code, c); return; } // 兩台裝置各自建了同代號的不同個案
+        if (!o || ts(c) > ts(o)) m.set(c.code, c); };
+      (remote.cases || []).forEach(put); D.cases.forEach(put);
+      const merged = [...m.values()], sig = a => JSON.stringify(a.map(c => [c.code, ts(c)]).sort());
+      const localChanged = sig(merged) !== sig(D.cases), remoteChanged = !j.data || sig(merged) !== sig(remote.cases || []) || JSON.stringify(del) !== JSON.stringify(remote.deleted || {});
+      D.cases = merged; D.deleted = del;
+      if (localChanged) { if (sel && !findCase(sel)) sel = null; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) {} render(); toast('已和其他裝置的資料合併'); }
+      if (remoteChanged) await pushCloud();
       cloudState = '已和雲端同步 ' + new Date().toTimeString().slice(0, 5); paintCloud();
     } catch (x) { cloudState = '連不上雲端，先用這台電腦的資料'; paintCloud(); }
   }
@@ -50,6 +62,7 @@
 
   /* 畫面狀態：sel=選中的個案代號，item=正在看的結果 */
   let sel = null, item = null, rep = false;
+  CG.maskPII = true;
   const mq = window.matchMedia('(min-width: 900px)');
   const wide = () => mq.matches;
   mq.addEventListener('change', render);
@@ -77,7 +90,6 @@
   // 連結只帶必要資料：預設的話、署名、收件網址都由網站本身補上，網址才會短
   const caseLink = (c, it, self) => {
     const st = D.settings, T = CG.TOOLS[it.t], o = { id: it.id, cn: c.code, t: it.t };
-    if (c.nick) o.n = c.nick;
     if (it.s) o.s = it.s;
     if (it.m && it.m.trim() !== (T.msg || '').trim()) o.m = it.m;
     if (st.name && st.name !== CG.SITE.name) o.by = st.name;
@@ -115,6 +127,7 @@
     const cs = D.cases.slice().sort((a, b) => last(b) - last(a));
     return `<div class="row"><div class="grow"><p class="sec" style="margin:0">CAREER EXPLORATION ・ 諮詢師</p>
         <h1 class="serif" style="font-size:32px">我的個案</h1></div>
+        <button class="back" data-pii aria-label="${CG.maskPII ? '顯示個資' : '隱藏個資'}" title="${CG.maskPII ? '顯示個資' : '隱藏個資'}" style="margin:0 2px 0 0">${CG.maskPII ? IC.eyeoff : IC.eye}</button>
         <button class="back" data-set aria-label="設定" style="margin:0">${IC.gear}</button></div>${CG.FLOURISH}
       <div class="row wrap" style="margin-top:12px">
         ${wide() ? `<button class="btn solid" data-add>${IC.plus}新增個案</button>` : ''}
@@ -123,7 +136,7 @@
       <div class="mt">${cs.length ? cs.map(c => {
         const done = c.items.filter(i => i.result).length, wait = c.items.length - done;
         return `<button class="listrow ${c.code === sel ? 'cur' : ''}" data-c="${e(c.code)}"><span class="caseav serif">${e(c.code.length > 2 ? c.code.slice(-2) : c.code)}</span>
-          <span class="grow"><b>${e(c.code)}</b> <span class="muted">${e(c.nick || '')}</span><br>
+          <span class="grow"><b>${e(c.code)}</b> <span class="muted">${e(CG.pn(c.nick))}</span><br>
           <span class="tiny muted">${c.items.length ? `完成 ${done}${wait ? `・等待 ${wait}` : ''}` : '尚未指派'}</span></span>
           ${newOnes(c) ? '<span class="chip bg-sage">新結果</span>' : ''}${IC.next}</button>`; }).join('')
         : `<div class="card center" style="padding:30px">還沒有個案</div>`}</div>
@@ -134,7 +147,7 @@
   function detailHTML(c) {
     const items = c.items.slice().sort((a, b) => b.at - a.at);
     return `${wide() ? '' : `<button class="back" data-home>${IC.back}我的個案</button>`}
-      <div class="row"><div class="grow"><h1 class="serif" style="font-size:32px">${e(c.code)} <span class="muted" style="font-size:22px">${e(c.nick || '')}</span></h1></div>
+      <div class="row"><div class="grow"><h1 class="serif" style="font-size:32px">${e(c.code)} <span class="muted" style="font-size:22px">${e(CG.pn(c.nick))}</span></h1></div>
         <button class="linkbtn" data-edit>編輯</button>${wide() ? `<button class="btn solid" data-assign>${IC.plus}指派工具</button>` : ''}</div>
       ${c.note ? `<p class="quote" style="margin-top:10px">${e(c.note)}</p>` : ''}
       ${profileHTML(c)}
@@ -155,7 +168,7 @@
   function profileHTML(c) {
     const it = intakeOf(c); if (!it) return '';
     const d = it.result.d, f = (l, v) => v ? `<div><span class="tiny muted">${l}</span><b>${e(v)}</b></div>` : '';
-    return `<div class="profile">${f('聯絡', d.contact)}${f('年齡', d.age)}${f('工作狀態', d.status)}${f('職務', d.job)}${f('困擾程度', d.level ? d.level + ' / 10' : '')}${f('晤談形式', d.mode)}
+    return `<div class="profile">${f('聯絡', CG.pc(d.contact))}${f('年齡', d.age)}${f('工作狀態', d.status)}${f('職務', d.job)}${f('困擾程度', d.level ? d.level + ' / 10' : '')}${f('晤談形式', d.mode)}
       ${d.issue ? `<div class="full"><span class="tiny muted">主要議題</span><p>${e(d.issue)}</p></div>` : ''}${d.hope ? `<div class="full"><span class="tiny muted">期待</span><p>${e(d.hope)}</p></div>` : ''}</div>`;
   }
   // 完整個案報告：基本資料、晤談紀錄、所有工具結果（依時間）
@@ -163,10 +176,10 @@
     const res = c.items.filter(i => i.result).sort((a, b) => a.result.at - b.result.at), notes = (c.notes || []).slice().sort((a, b) => a.date.localeCompare(b.date));
     const span = res.length ? `${CG.fmtDate(res[0].result.at)} – ${CG.fmtDate(res[res.length - 1].result.at)}` : '';
     const times = {}; res.forEach(i => { times[i.t] = (times[i.t] || 0) + 1; i._n = times[i.t]; });
-    return `<div class="noprint"><button class="back" data-detail>${IC.back}${e(c.code)} ${e(c.nick || '')}</button>
+    return `<div class="noprint"><button class="back" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
       <div class="row wrap" style="margin:6px 0 18px"><button class="btn solid" data-pr>列印 / 存成 PDF</button><button class="btn white" data-casefile>下載個案檔</button></div></div>
       <article class="report">
-        <header class="rp-hd"><p class="sec" style="margin:0">個案報告</p><h1 class="serif">${e(c.code)} ${e(c.nick || '')}</h1>
+        <header class="rp-hd"><p class="sec" style="margin:0">個案報告</p><h1 class="serif">${e(c.code)} ${e(CG.pn(c.nick))}</h1>
           <p class="small muted" style="margin:4px 0 0">${span ? '期間 ' + span + '・' : ''}${res.length} 份工具結果・${notes.length} 筆晤談紀錄・諮詢師 ${e(D.settings.name)}</p></header>
         ${c.note ? `<section class="rp-sec"><h2 class="serif">備註</h2><p class="pre">${e(c.note)}</p></section>` : ''}
         ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => `<div class="rp-note"><b>${n.s ? '第 ' + e(n.s) + ' 次・' : ''}${e(n.date.replace(/-/g, '/'))}</b>
@@ -180,7 +193,7 @@
 
   function resultHTML(c, it) {
     const r = it.result;
-    return `<button class="back" data-detail>${IC.back}${e(c.code)} ${e(c.nick || '')}</button>
+    return `<button class="back" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
       <div class="resplit ${r.t === 'family' || r.t === 'odyssey' ? 'wide1' : ''}"><div><div class="frame">${CG.renderResult(r)}</div>${CG.CREDIT[r.t] ? `<p class="credit">${e(CG.CREDIT[r.t])}</p>` : ''}
         ${r.t === 'family' ? `<section class="mt"><div class="row"><p class="sec grow" style="margin:0">正式家系圖（給督導）</p><button class="btn white" data-geno>下載圖片</button></div><div id="geno" style="margin-top:10px">${CG.genogram(r.d.people)}</div></section>` : ''}</div>
       <div><p class="sec">文字摘要</p><p class="quote small">${e(CG.summary(r.t, r.d))}</p>
@@ -195,6 +208,7 @@
     on('[data-add]', () => editCase());
     on('[data-imp]', importSheet);
     on('[data-set]', settings);
+    on('[data-pii]', () => { CG.maskPII = !CG.maskPII; render(); });
     on('[data-bk]', backup);
     on('[data-sync]', sync);
     on('[data-home]', () => go(null));
@@ -240,7 +254,7 @@
     };
     const del = s.querySelector('#del');
     if (del) del.onclick = async () => {
-      if (await CG.ask(`刪除個案 ${c.code}？`, '所有指派、結果和晤談紀錄都會一起刪除，無法復原。建議先到「個案報告」下載個案檔和 PDF 存檔。', '刪除')) { D.cases = D.cases.filter(x => x !== c); save(); close(); go(null); }
+      if (await CG.ask(`刪除個案 ${c.code}？`, '所有指派、結果和晤談紀錄都會一起刪除，無法復原。建議先到「個案報告」下載個案檔和 PDF 存檔。', '刪除')) { D.cases = D.cases.filter(x => x !== c); D.deleted = Object.assign(D.deleted || {}, { [c.code]: Date.now() }); save(); close(); go(null); }
     };
   }
 
@@ -264,7 +278,7 @@
 
   function linkSheet(c, it) {
     const link = caseLink(c, it), T = CG.TOOLS[it.t];
-    const msg = `${c.nick ? c.nick + '，' : ''}你好！這是這次諮詢要做的「${T.name}」，大約 ${T.min} 分鐘：\n${link}`;
+    const msg = `你好！這是這次諮詢要做的「${T.name}」，大約 ${T.min} 分鐘：\n${link}`;
     const s = sheet(`<h3>${T.name}的連結</h3>
       <p class="tiny muted linkbox">${e(link)}</p>
       <div class="stack mt"><a class="btn solid block" href="https://line.me/R/share?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">用 LINE 傳給個案</a>
@@ -349,7 +363,7 @@
     let it = c.items.find(i => i.id === r.id);
     if (!it) { it = { id: r.id || CG.rid(), t: r.t, s: '', m: '', at: r.at }; c.items.push(it); }
     if (it.result && it.result.at >= r.at && (it.result.note || '') === (r.note || '')) return 'same';
-    it.result = r; it.seen = false; return 'new';
+    it.result = r; it.seen = false; c.mod = Date.now(); return 'new';
   }
   const parseLinks = async txt => Promise.all((txt.match(CG.LINK_RE) || []).map(m => CG.unpack(m.replace(/^[?&#]r=/, ''))));
 
@@ -385,7 +399,7 @@
       <label class="lab mt" for="ep">Google 試算表收件網址（Apps Script）</label><input class="field" id="ep" value="${e(st.endpoint)}" placeholder="https://script.google.com/macros/s/…/exec">
       <label class="lab mt" for="ky">讀取金鑰</label><input class="field" id="ky" value="${e(st.key)}" placeholder="和 Apps Script 裡的 READ_KEY 一樣">
       <p class="tiny muted">設定試算表後，之後產生的新連結才會自動回傳；舊連結不受影響。</p>
-      <label class="checkrow mt"><input type="checkbox" id="cl" ${st.cloud ? 'checked' : ''}> 把個案資料同步到雲端（公司和家裡的電腦用同一份）</label>
+      <label class="checkrow mt"><input type="checkbox" id="cl" ${st.cloud ? 'checked' : ''}> 同步到雲端（每台電腦、iPad 看到同一份個案）</label>
       <p class="tiny muted">資料會存在你自己的 Google 試算表裡。另一台電腦只要填一樣的試算表網址和讀取金鑰，打開就會看到同一份資料。</p>
       <button class="btn solid block mt" id="ok">儲存</button>`);
     s.querySelector('#ok').onclick = () => {

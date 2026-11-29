@@ -34,6 +34,14 @@
   CG.LINK_RE = /[?&#]r=([A-Za-z0-9_~-]+)/g;
   CG.rid = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
+  // 個資遮蔽：諮詢師頁預設打 *，按「顯示個資」才看得到完整內容
+  CG.maskPII = false;
+  CG.maskName = v => { v = String(v || '').trim(); if (!v) return ''; const a = [...v]; return a.length < 2 ? '*' : a[0] + '*'.repeat(Math.min(a.length - 1, 3)); };
+  CG.maskContact = v => { v = String(v || '').trim(); if (!v) return ''; const dg = v.replace(/\D/g, '');
+    if (dg.length >= 8 && dg.length >= v.replace(/[\s()+-]/g, '').length - 1) return dg.slice(0, 2) + '*'.repeat(Math.max(dg.length - 5, 3)) + dg.slice(-3);
+    const a = [...v.split('@')[0]]; return a.slice(0, 2).join('') + '***'; };
+  CG.pn = v => CG.maskPII ? CG.maskName(v) : (v || '');
+  CG.pc = v => CG.maskPII ? CG.maskContact(v) : (v || '');
   CG.fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
   /* ---------- 計算 ---------- */
@@ -133,7 +141,7 @@
       const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
       g += `<g class="fnode" data-p="${p.id}" tabindex="0" role="button" aria-label="${e(p.rel)}">
         <rect x="${q.x}" y="${q.y}" width="${W0}" height="${H0}" rx="14" fill="${fill}" stroke="${sel === p.id ? '#4F6652' : me ? '#4F6652' : '#D9CCB6'}" stroke-width="${sel === p.id || me ? 2 : 1.2}" ${p.feel === 2 ? 'stroke-dasharray="5 4"' : ''}/>
-        <text x="${q.x + W0 / 2}" y="${q.y + 22}" font-size="14" font-weight="700" fill="#3A2F2A" text-anchor="middle">${e(clip(p.rel + (p.name ? ' ' + p.name : ''), 8))}</text>
+        <text x="${q.x + W0 / 2}" y="${q.y + 22}" font-size="14" font-weight="700" fill="#3A2F2A" text-anchor="middle">${e(clip(p.rel + (p.name ? ' ' + CG.pn(p.name) : ''), 8))}</text>
         <text x="${q.x + W0 / 2}" y="${q.y + 40}" font-size="12" fill="#6B5D55" text-anchor="middle">${e(clip(p.job || (me ? '我的工作' : '工作？'), 9))}</text>
         ${p.passed ? `<text x="${q.x + W0 / 2}" y="${q.y + 56}" font-size="10.5" fill="#8A7D73" text-anchor="middle">已過世</text>` : (p.feel != null && !me ? `<text x="${q.x + W0 / 2}" y="${q.y + 56}" font-size="10.5" fill="#8A7D73" text-anchor="middle">${CG.FAM_FEEL[p.feel]}</text>` : '')}</g>`;
     });
@@ -218,7 +226,7 @@
     };
     const clip = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
     people.forEach(p => { const q = pos[p.id]; if (!q) return;
-      g += sym(p, q.cx, q.cy) + `<text x="${q.cx}" y="${q.cy + S / 2 + 18}" font-size="12.5" fill="#3A2F2A" text-anchor="middle" stroke="#FFFDF8" stroke-width="5" paint-order="stroke">${e(clip(p.grp === 'me' ? '個案本人' : p.rel + (p.name ? ' ' + p.name : ''), 8))}</text>
+      g += sym(p, q.cx, q.cy) + `<text x="${q.cx}" y="${q.cy + S / 2 + 18}" font-size="12.5" fill="#3A2F2A" text-anchor="middle" stroke="#FFFDF8" stroke-width="5" paint-order="stroke">${e(clip(p.grp === 'me' ? '個案本人' : p.rel + (p.name ? ' ' + CG.pn(p.name) : ''), 8))}</text>
         <text x="${q.cx}" y="${q.cy + S / 2 + 33}" font-size="11" fill="#6B5D55" text-anchor="middle" stroke="#FFFDF8" stroke-width="5" paint-order="stroke">${e(clip(p.job, 9))}</text>`; });
     // 圖例
     const items = [['m', '男性'], ['f', '女性']];
@@ -303,15 +311,15 @@
         ${ks.length ? CG.bars(Object.fromEntries(CG.RIASEC_ORDER.map(k => [k, d.scores[k] || 0]))) + `<div class="xscores">${ks.map(k => `<span>${k} <b>${d.scores[k]}</b></span>`).join('')}</div>` : ''}
         ${d.note ? `<p class="sec mt">報告重點或觀察</p><p class="quote">${e(d.note)}</p>` : ''}`;
     } else if (r.t === 'intake') {
-      const I = CG.INTAKE, row = ([k, label]) => d[k] !== undefined && d[k] !== '' ? `<div class="irow"><dt>${e(label.replace(/（選填）/, ''))}</dt><dd>${k === 'level' ? `<span class="lvbar"><i style="width:${d[k] * 10}%"></i></span> <b>${d[k]}</b> / 10` : e(d[k])}</dd></div>` : '';
+      const I = CG.INTAKE, row = ([k, label]) => d[k] !== undefined && d[k] !== '' ? `<div class="irow"><dt>${e(label.replace(/（選填）/, ''))}</dt><dd>${k === 'level' ? `<span class="lvbar"><i style="width:${d[k] * 10}%"></i></span> <b>${d[k]}</b> / 10` : e(k === 'nick' ? CG.pn(d[k]) : k === 'contact' ? CG.pc(d[k]) : d[k])}</dd></div>` : '';
       body = `<section class="isec"><p class="sec">同意書</p><div class="signbox"><p class="small" style="margin:0">✓ ${e(I.agree)}</p>
           <p class="small" style="margin:6px 0 0">錄音：${e((d.rec || '').startsWith('同意') ? '同意' : '不同意')}</p>
-          <div class="signline"><span class="serif">${e(d.sign)}</span><span class="tiny muted">${e(d.date)}</span></div></div></section>
+          <div class="signline"><span class="serif">${e(CG.pn(d.sign))}</span><span class="tiny muted">${e(d.date)}</span></div></div></section>
         <section class="isec"><p class="sec">關於您</p><dl class="idl">${I.p2.map(row).join('')}</dl></section>
         <section class="isec"><p class="sec">這次想談什麼</p><dl class="idl">${I.p3.map(row).join('')}</dl></section>`;
     } else if (r.t === 'family') {
       body = `${CG.famTree(d.people, null, true)}
-        <div class="stack mt">${d.people.filter(p => p.grp !== 'me' && (p.job || p.infl)).map(p => `<div class="fperson"><b>${e(p.rel)}${p.name ? ' ' + e(p.name) : ''}</b>${p.job ? `<span class="small muted">　${e(p.job)}</span>` : ''}${p.infl ? `<p class="small">${e(p.infl)}</p>` : ''}</div>`).join('')}</div>
+        <div class="stack mt">${d.people.filter(p => p.grp !== 'me' && (p.job || p.infl)).map(p => `<div class="fperson"><b>${e(p.rel)}${p.name ? ' ' + e(CG.pn(p.name)) : ''}</b>${p.job ? `<span class="small muted">　${e(p.job)}</span>` : ''}${p.infl ? `<p class="small">${e(p.infl)}</p>` : ''}</div>`).join('')}</div>
         ${d.q.map((q, i) => q ? `<section class="fsec"><p class="sec">${CG.FAM_QS[i]}</p><p>${e(q)}</p></section>` : '').join('')}`;
     } else if (r.t === 'rainbow') {
       body = `${CG.rainbow(d.lv, d.age)}
