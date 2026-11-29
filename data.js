@@ -2,6 +2,7 @@
 window.CG = window.CG || {};
 
 CG.TOOLS = {
+  cii: { name: '外部測驗', sub: '正式量表結果紀錄', min: 0, color: 'sky', counselorOnly: true, msg: '' },
   intake: { name: '諮詢同意書', sub: '同意書與晤談前問卷', min: 10, color: 'sand',
     msg: '第一次晤談前，請先閱讀諮詢說明並完成簽署，再簡單寫下您的背景和這次想談的事。' },
   holland: { name: '興趣類型', sub: '何倫碼 RIASEC', min: 5, color: 'sage',

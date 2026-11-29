@@ -53,6 +53,7 @@
     if (tool === 'growth') return d.items.map(it => `${CG.INV_BY[it.id].title}（${CG.GROW_LV[it.lv]}）` + (it.id === CG.INV_LANG.id && d.lang ? `[${d.lang.name || '外語'} ${d.lang.skills.join('')}]` : '') + (it.note ? `：${it.note}` : '')).join('｜');
     if (tool === 'future') return (d.words.length ? '關鍵字：' + d.words.join('、') + '｜' : '') + (d.alloc ? '比重：' + CG.FUTURE_ALLOC.map((l, i) => `${l}${d.alloc[i]}`).join('、') + '｜' : '') + CG.FUTURE_QS.filter(q => d.a[q[0]]).map(q => `${q[1]}：${d.a[q[0]]}`).join('｜');
     if (tool === 'odyssey') return d.plans.map((p, i) => `${CG.ODYSSEY[i].short}「${p.name || ''}」` + CG.ODY_GAUGES.map(([k, l]) => `${l}${p.g[k]}`).join('/')).join('｜');
+    if (tool === 'cii') return `${d.name}${d.code ? '｜代碼 ' + d.code : ''}｜` + CG.RIASEC_ORDER.filter(k => d.scores[k] != null).map(k => `${k}${d.scores[k]}`).join(' ') + (d.note ? '｜' + d.note : '');
     if (tool === 'intake') return [`稱呼：${d.nick || ''}`, `聯絡：${d.contact || ''}`, d.age, d.status, d.job, d.level ? `困擾程度 ${d.level}/10` : '', d.issue ? `主要議題：${d.issue}` : '', d.hope ? `期待：${d.hope}` : '', `錄音：${(d.rec || '').startsWith('同意') ? '同意' : '不同意'}`, `簽名：${d.sign}（${d.date}）`].filter(Boolean).join('｜');
     if (tool === 'family') return d.people.filter(p => p.grp !== 'me').map(p => `${p.rel}${p.name ? '(' + p.name + ')' : ''}${p.job ? '：' + p.job : ''}${p.infl ? '，' + p.infl : ''}`).join('｜') + (d.q.some(Boolean) ? '｜' + d.q.filter(Boolean).join('｜') : '');
     if (tool === 'rainbow') return (d.age ? `現在 ${d.age} 歲｜` : '') + CG.RAINBOW_ROLES.map(([k, n]) => `${n} ` + d.lv[k].join('-')).join('，') + (d.focus && d.focus.length ? '｜想調整：' + d.focus.map(k => CG.RAINBOW_ROLES.find(r => r[0] === k)[1]).join('、') : '');
@@ -295,6 +296,12 @@
         <ol class="op-years">${p.years.map((y, j) => y ? `<li><span>第 ${j + 1} 年</span><p>${e(y)}</p></li>` : '').join('')}</ol>
         <div class="op-meters">${CG.ODY_GAUGES.map(([k, l]) => CG.meter(l, p.g[k])).join('')}</div>
         ${p.q.some(Boolean) ? `<div class="op-qs">${p.q.map((q, j) => q ? `<p><span class="tiny muted">${CG.ODY_QS[j]}</span><br>${e(q)}</p>` : '').join('')}</div>` : ''}</section>`; }).join('');
+    } else if (r.t === 'cii') {
+      const ks = CG.RIASEC_ORDER.filter(k => d.scores[k] != null);
+      body = `<p class="sec">${e(d.name)}・${e((d.date || '').replace(/-/g, '/'))}</p>
+        ${d.code ? `<div class="codebox"><span class="tiny muted">興趣代碼</span><div class="bigcode serif">${e(d.code)}</div></div>` : ''}
+        ${ks.length ? CG.bars(Object.fromEntries(CG.RIASEC_ORDER.map(k => [k, d.scores[k] || 0]))) + `<div class="xscores">${ks.map(k => `<span>${k} <b>${d.scores[k]}</b></span>`).join('')}</div>` : ''}
+        ${d.note ? `<p class="sec mt">報告重點或觀察</p><p class="quote">${e(d.note)}</p>` : ''}`;
     } else if (r.t === 'intake') {
       const I = CG.INTAKE, row = ([k, label]) => d[k] !== undefined && d[k] !== '' ? `<div class="irow"><dt>${e(label.replace(/（選填）/, ''))}</dt><dd>${k === 'level' ? `<span class="lvbar"><i style="width:${d[k] * 10}%"></i></span> <b>${d[k]}</b> / 10` : e(d[k])}</dd></div>` : '';
       body = `<section class="isec"><p class="sec">同意書</p><div class="signbox"><p class="small" style="margin:0">✓ ${e(I.agree)}</p>

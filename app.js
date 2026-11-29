@@ -41,7 +41,7 @@
     if (p.get('r')) { CG.unpack(p.get('r')).then(r => r && CG.TOOLS[r.t] ? showShared(r) : home('這個連結好像不完整，請再跟諮詢師確認一次。')); return; }
     if (p.get('c')) {
       const cs = CG.decode(p.get('c'));
-      if (!cs || !CG.TOOLS[cs.t]) return home('這個連結好像不完整，請再跟諮詢師確認一次。');
+      if (!cs || !CG.TOOLS[cs.t] || CG.TOOLS[cs.t].counselorOnly) return home('這個連結好像不完整，請再跟諮詢師確認一次。');
       S = store.s[cs.id] || { cs, prog: null, result: null, sent: null };
       S.cs = cs; save();
       return S.result ? done() : (S.prog ? run() : welcome());

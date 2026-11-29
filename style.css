@@ -504,3 +504,10 @@ textarea.ftext{min-height:200px}
   .rp-res .frame{border:1px solid #ddd}
 }
 .famwrap.geno{background:#FFFDF8;border:1px solid var(--line)}
+
+/* ===== v12：外部測驗 ===== */
+.xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xgrid label{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+.xgrid .field{min-height:44px;text-align:center}
+.xscores{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);margin-top:8px}
+.xscores b{color:var(--ink)}
