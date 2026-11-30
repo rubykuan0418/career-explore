@@ -65,7 +65,7 @@
     if (tool === 'intake') return [`稱呼：${CG.pn(d.nick)}`, `聯絡：${CG.pc(d.contact)}`, d.age, d.status, d.job, d.level ? `困擾程度 ${d.level}/10` : '', d.issue ? `主要議題：${d.issue}` : '', d.hope ? `期待：${d.hope}` : '', `錄音：${(d.rec || '').startsWith('同意') ? '同意' : '不同意'}`, `簽名：${CG.pn(d.sign)}（${d.date}）`].filter(Boolean).join('｜');
     if (tool === 'family') return d.people.filter(p => p.grp !== 'me').map(p => `${p.rel}${p.name ? '(' + CG.pn(p.name) + ')' : ''}${p.job ? '：' + p.job : ''}${p.infl ? '，' + p.infl : ''}`).join('｜') + (d.q.some(Boolean) ? '｜' + d.q.filter(Boolean).join('｜') : '');
     if (tool === 'rainbow') return (d.age ? `現在 ${d.age} 歲｜` : '') + CG.RAINBOW_ROLES.map(([k, n]) => `${n} ` + d.lv[k].join('-')).join('，') + (d.focus && d.focus.length ? '｜想調整：' + d.focus.map(k => CG.RAINBOW_ROLES.find(r => r[0] === k)[1]).join('、') : '');
-    if (tool === 'balance') return CG.BALANCE.map((n, i) => `${n} ${d.now[i]}→${d.ideal[i]}`).join('，') + (d.focus && d.focus.length ? '｜想先調整：' + d.focus.map(i => CG.BALANCE[i]).join('、') : '');
+    if (tool === 'balance') return CG.BALANCE.map((n, i) => `${n} ${d.now[i]}${Array.isArray(d.ideal) ? '→' + d.ideal[i] : ''}`).join('，') + (d.focus && d.focus.length ? '｜想先調整：' + d.focus.map(i => CG.BALANCE[i]).join('、') : '');
     return '';
   };
 
@@ -329,10 +329,11 @@
         ${d.focus && d.focus.length ? `<p class="sec mt">最想調整的角色</p><div class="row wrap">${d.focus.map(k => `<span class="chip">${CG.RAINBOW_ROLES.find(x => x[0] === k)[1]}</span>`).join('')}</div>` : ''}
         ${d.fnote ? `<p class="quote mt">${e(d.fnote)}</p>` : ''}`;
     } else if (r.t === 'balance') {
-      body = `${CG.radar([{ vals: d.ideal, fill: '#F7EDCF', stroke: '#C2A878', dash: 1, op: .5 }, { vals: d.now, fill: '#E3EADD', stroke: '#4F6652', op: .7 }], CG.BALANCE)}
-        <div class="legend"><span><i style="background:#4F6652"></i>現在</span><span><i style="background:#C2A878"></i>理想</span></div>
-        <table class="gap"><thead><tr><th>面向</th><th>現在</th><th>理想</th><th>差距</th></tr></thead><tbody>
-        ${CG.BALANCE.map((n, i) => { const g = d.ideal[i] - d.now[i]; return `<tr class="${d.focus && d.focus.includes(i) ? 'focus' : ''}"><td>${n}</td><td>${d.now[i]}</td><td>${d.ideal[i]}</td><td><b>${g > 0 ? '+' + g : g}</b></td></tr>`; }).join('')}
+      const hasI = Array.isArray(d.ideal);
+      body = `${CG.radar(hasI ? [{ vals: d.ideal, fill: '#F7EDCF', stroke: '#C2A878', dash: 1, op: .5 }, { vals: d.now, fill: '#E3EADD', stroke: '#4F6652', op: .7 }] : [{ vals: d.now, fill: '#E3EADD', stroke: '#4F6652', op: .7 }], CG.BALANCE)}
+        <div class="legend"><span><i style="background:#4F6652"></i>現在</span>${hasI ? '<span><i style="background:#C2A878"></i>理想</span>' : ''}</div>
+        <table class="gap"><thead><tr><th>面向</th><th>現在</th>${hasI ? '<th>理想</th><th>差距</th>' : ''}</tr></thead><tbody>
+        ${CG.BALANCE.map((n, i) => { const g = hasI ? d.ideal[i] - d.now[i] : 0; return `<tr class="${d.focus && d.focus.includes(i) ? 'focus' : ''}"><td>${n}</td><td>${d.now[i]}</td>${hasI ? `<td>${d.ideal[i]}</td><td><b>${g > 0 ? '+' + g : g}</b></td>` : ''}</tr>`; }).join('')}
         </tbody></table>
         ${d.focus && d.focus.length ? `<p class="sec mt">最想先調整</p><div class="row wrap">${d.focus.map(i => `<span class="chip">${CG.BALANCE[i]}</span>`).join('')}</div>` : ''}
         ${d.fnote ? `<p class="quote">${e(d.fnote)}</p>` : ''}`;
@@ -342,7 +343,7 @@
         <div class="tiny muted">${e(CG.pn(r.n))}${r.at ? '・' + CG.fmtDate(r.at) : ''}${r.self ? '・諮詢師整理' : ''}</div>
         <h2 class="serif">${t.name}</h2>
       </div>
-      <div class="work-bd">${body}${r.note ? `<p class="sec mt">想說的話</p><p class="quote">${e(r.note)}</p>` : ''}</div>
+      <div class="work-bd">${body}${r.photos && r.photos.length ? `<p class="sec mt">原始照片</p><div class="photos">${r.photos.map(src => `<img src="${e(src)}" alt="${t.name}原始照片" loading="lazy">`).join('')}</div>` : ''}${r.note ? `<p class="sec mt">想說的話</p><p class="quote">${e(r.note)}</p>` : ''}</div>
       <div class="work-ft tiny muted serif">${r.by ? e(r.by) + ' ・ ' : ''}生涯探索</div>
     </article>`;
   };

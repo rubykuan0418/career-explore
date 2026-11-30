@@ -532,3 +532,30 @@ textarea.ftext{min-height:200px}
 .land-stats b small{font-family:var(--sans);font-size:13px;font-weight:400;margin-left:2px;color:var(--ink2)}
 .land-stats span{font-size:13px;color:var(--ink2)}
 .okrow{background:var(--card);border:1px solid var(--line);border-radius:18px 10px 20px 9px;padding:12px 14px;margin:14px 0;cursor:pointer;min-height:48px}
+
+/* ===== v14：晤談記錄表、照片 ===== */
+.ngrid{display:grid;gap:12px}
+.ngrid label{display:grid;gap:4px;min-width:0;align-content:start}
+.ngrid .lab{margin:0}
+.ntext{min-height:0;resize:vertical;line-height:1.7;font-size:15px}
+.nsec{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.nsec h2{font-size:20px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.nsec h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:14px 9px 15px 8px;background:var(--butter);font-size:15px;font-family:var(--sans)}
+@media (min-width:900px){.ngrid{grid-template-columns:1fr 1fr}.ngrid.ng3{grid-template-columns:1fr 110px 1fr}}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.photos img{width:100%;border-radius:14px;border:1px solid var(--line);background:#fff}
+.print-only{display:none}
+.ndoc{margin:0 0 20px}
+.ndoc-t{font-family:var(--serif);font-size:20px;text-align:center;margin:0 0 6px}
+.ndoc-m{margin:0 0 4px;font-size:14px}
+.ndoc table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13.5px;line-height:1.65}
+.ndoc-tb td,.ndoc-tb th{border:1px solid #C9BFB3;padding:8px 10px;vertical-align:top;text-align:left}
+.ndoc-tb th{background:#F3ECF6;font-weight:700}
+.ndoc-h td{padding:2px 0;font-size:14px}
+.ndoc-n{text-align:center!important;width:4%}
+.rp-sec .ndoc{break-inside:auto}
+@media print{
+  .print-only{display:block}
+  .ndoc-tb tr,.ndoc-tb td{break-inside:auto}
+  .ndoc-tb th{break-after:avoid}
+}
