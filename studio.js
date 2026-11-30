@@ -15,6 +15,15 @@
   let D;
   try { D = JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEF); } catch (x) { D = structuredClone(DEF); }
   D.settings = Object.assign({}, DEF.settings, D.settings);
+  // 修正：C001（Syan）匯入時曾被誤合併到舊代號是 C001 的個案，把那幾筆移出來
+  if (!D.fix1) {
+    const SY = { items: ['c1hol', 'c1job', 'c1inv'], notes: ['c1n1'] };
+    (D.cases || []).forEach(c => { if (c.code === 'C001') return;
+      const n0 = c.items.length + (c.notes || []).length;
+      c.items = c.items.filter(i => !SY.items.includes(i.id)); if (c.notes) c.notes = c.notes.filter(n => !SY.notes.includes(n.id));
+      if (c.items.length + (c.notes || []).length !== n0) c.mod = Date.now(); });
+    D.fix1 = 1; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) {}
+  }
   if (!D.settings.endpoint) D.settings.endpoint = DEF.settings.endpoint;
   // 本機儲存；設定了試算表與金鑰時，同時備份到雲端，讓公司和家裡的電腦看到同一份資料
   let pushTimer = null;
@@ -528,7 +537,7 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
   /* ---------- 匯入 / 同步 ---------- */
   function addResult(r) {
     if (!r || !r.t || !CG.TOOLS[r.t]) return 'bad';
-    let c = findCase(r.cn);
+    let c = (r.id && D.cases.find(x => x.items.some(i => i.id === r.id))) || findCase(r.cn);
     if (!c) { c = { code: r.cn || '未分類', nick: r.n || '', note: '', created: Date.now(), items: [] }; D.cases.push(c); }
     let it = c.items.find(i => i.id === r.id);
     if (!it) { it = { id: r.id || CG.rid(), t: r.t, s: '', m: '', at: r.at }; c.items.push(it); }
@@ -591,8 +600,8 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
       try {
         const j = JSON.parse(await ev.target.files[0].text());
         if (j.type === 'cg-case' && j.case && j.case.code) {
-          const cur = findCase(j.case.code);
-          if (!cur) D.cases.push(j.case);
+          const cur = D.cases.find(c => c.code === j.case.code); // 只比對現在的代號；舊代號（改過名的個案）不算同一個
+          if (!cur) { j.case.mod = Date.now(); if (D.deleted) delete D.deleted[j.case.code]; D.cases.push(j.case); }
           else {
             j.case.items.forEach(it => { if (!cur.items.some(x => x.id === it.id)) cur.items.push(it); else if (it.result && !cur.items.find(x => x.id === it.id).result) Object.assign(cur.items.find(x => x.id === it.id), it); });
             (j.case.notes || []).forEach(n => { cur.notes = cur.notes || []; if (!cur.notes.some(x => x.id === n.id)) cur.notes.push(n); });
