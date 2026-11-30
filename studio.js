@@ -69,7 +69,7 @@
 
   const toast = msg => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); };
   const on = (sel_, fn) => document.querySelectorAll(sel_).forEach(el => el.addEventListener('click', ev => fn(el, ev)));
-  const findCase = code => D.cases.find(c => c.code === code);
+  const findCase = code => D.cases.find(c => c.code === code) || D.cases.find(c => (c.prev || []).includes(code));
   const sheet = html => {
     close(); const s = document.createElement('div'); s.id = 'sh';
     s.innerHTML = `<button class="scrim" aria-label="關閉"></button><div class="sheet" role="dialog">${html}</div>`;
@@ -103,7 +103,7 @@
   };
   const last = c => Math.max(c.created || 0, ...c.items.map(i => (i.result && i.result.at) || i.at || 0));
   const newOnes = c => c.items.filter(i => i.result && !i.seen).length;
-  const go = (code, it = null, r = false, nt = null) => { sel = code; item = it; rep = r; noteId = nt; render(); window.scrollTo(0, 0); };
+  const go = (code, it = null, r = false, nt = null) => { if (nt !== noteId) noteTab = null; sel = code; item = it; rep = r; noteId = nt; render(); window.scrollTo(0, 0); };
 
   /* ---------- 版面 ---------- */
   function render() {
@@ -154,9 +154,9 @@
       ${c.note ? `<p class="quote" style="margin-top:10px">${e(c.note)}</p>` : ''}
       ${c.closed && c.closeSum ? `<p class="sec mt">結案摘要</p><p class="quote pre">${e(c.closeSum)}</p>` : ''}
       ${profileHTML(c)}
-      <div class="row wrap mt"><button class="btn white" data-report>個案報告</button><button class="btn white" data-addnote>${IC.plus}晤談紀錄</button><button class="btn white" data-ext>${IC.plus}外部測驗結果</button></div>
+      <div class="row wrap mt"><button class="btn white" data-report>個案報告</button><button class="btn white" data-addnote>${IC.plus}新的晤談</button><button class="btn white" data-ext>${IC.plus}外部測驗結果</button></div>
       ${(c.notes || []).length ? `<p class="sec mt">晤談紀錄</p><div class="stack">${c.notes.slice().sort((a, b) => b.date.localeCompare(a.date)).map(n => `
-        <button class="listrow notebtn" data-note="${e(n.id)}"><span class="grow"><b>${n.s ? '第 ' + e(n.s) + ' 次・' : ''}${e(n.date.replace(/-/g, '/'))}</b>${n.topic ? `<span class="muted">・${e(n.topic)}</span>` : ''}<br><span class="tiny muted">${e((nv(n).proc || '').replace(/\s+/g, ' ').slice(0, 60))}</span></span>${n.ok ? '' : '<span class="chip bg-butter">草稿</span>'}${IC.next}</button>`).join('')}</div>` : ''}
+        <button class="listrow notebtn" data-note="${e(n.id)}"><span class="grow"><b>${n.s ? '第 ' + e(n.s) + ' 次・' : ''}${e(n.date.replace(/-/g, '/'))}</b>${n.topic ? `<span class="muted">・${e(n.topic)}</span>` : ''}<br><span class="tiny muted">${e((nv(n).proc || (n.live || []).map(x => x.x).join(' ') || '').replace(/\s+/g, ' ').slice(0, 60))}</span></span>${n.ok ? '' : '<span class="chip bg-butter">草稿</span>'}${IC.next}</button>`).join('')}</div>` : ''}
       <p class="sec mt">指派紀錄</p>
       ${items.length ? `<div class="itemgrid">${items.map(it => { const T = CG.TOOLS[it.t]; return `
         <button class="listrow" data-i="${e(it.id)}"><i class="dot bg-${T.color}"></i>
@@ -186,11 +186,11 @@
           <p class="small muted" style="margin:4px 0 0">${span ? '期間 ' + span + '・' : ''}${res.length} 份工具結果・${notes.length} 筆晤談紀錄・諮詢師 ${e(D.settings.name)}</p></header>
         ${c.note ? `<section class="rp-sec"><h2 class="serif">備註</h2><p class="pre">${e(c.note)}</p></section>` : ''}
         ${c.closed && c.closeSum ? `<section class="rp-sec"><h2 class="serif">結案摘要</h2><p class="pre">${e(c.closeSum)}</p></section>` : ''}
-        ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => noteDocHTML(c, n)).join('')}</section>` : ''}
+        ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => { const v = nv(n); return NSEC.some(([k]) => v[k] || v[k + 'R']) || v.topic ? noteDocHTML(c, n) : `<div class="rp-note"><b>第 ${e(n.s)} 次・${e(n.date.replace(/-/g, '/'))}・現場筆記</b>${(n.live || []).map(x => `<p class="small" style="margin:4px 0 0">${e(x.x)}</p>`).join('')}</div>`; }).join('')}</section>` : ''}
         ${res.map(i => `<section class="rp-sec rp-res"><p class="tiny muted" style="margin:0 0 6px">${CG.TOOLS[i.t].name}${times[i.t] > 1 ? `・第 ${i._n} 次` : ''}${i.s ? `・第 ${e(i.s)} 次諮詢` : ''}</p>
           <div class="frame">${CG.renderResult(i.result)}</div>
           ${i.t === 'family' ? `<p class="sec mt">正式家系圖</p>${CG.genogram(i.result.d.people)}` : ''}</section>`).join('')}
-        ${[...new Set(res.map(i => i.t))].filter(t => CG.CREDIT[t]).map(t => `<p class="credit">${e(CG.CREDIT[t])}</p>`).join('')}
+        ${CG.creditFor(res.map(i => i.t)) ? `<p class="credit">${e(CG.creditFor(res.map(i => i.t)))}</p>` : ''}
       </article>`;
   }
 
@@ -238,11 +238,12 @@
 
   /* ---------- 個案 ---------- */
   // 自動編號：C001、C002…（跳過已用過的）
-  const nextCode = () => { let n = 1; while (findCase('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
+  // 接著目前最大的號碼往下編（例如已有 C012，下一個就是 C013）
+  const nextCode = () => { const max = Math.max(0, ...D.cases.map(c => +((c.code.match(/^C(\d+)$/) || [])[1] || 0))); let n = max + 1; while (findCase('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
   function editCase(c) {
     const s = sheet(`<h3>${c ? '編輯個案' : '新增個案'}</h3>
-      <label class="lab" for="cd">個案代號</label><input class="field" id="cd" value="${e(c ? c.code : nextCode())}" ${c ? 'disabled' : ''}>
-      ${c ? '' : '<p class="tiny muted" style="margin:4px 0 0">已自動編號，也可以自己改。</p>'}
+      <label class="lab" for="cd">個案代號</label><input class="field" id="cd" value="${e(c ? c.code : nextCode())}">
+      <p class="tiny muted" style="margin:4px 0 0">${c ? '改代號後，個案手上的舊連結仍然有效。' : '已自動編號，也可以自己改。'}</p>
       <label class="lab mt" for="nk">個案看到的稱呼</label><input class="field" id="nk" value="${e(c ? c.nick : '')}" placeholder="例如 小安">
       <label class="lab mt" for="al">化名（記錄表用）</label><input class="field" id="al" value="${e(c && c.alias || '')}" placeholder="例如 Kate">
       <label class="checkrow mt"><input type="checkbox" id="pe" ${c && c.peer ? 'checked' : ''}> 同儕晤談練習</label>
@@ -261,8 +262,16 @@
         if (!code) return toast('請填個案代號');
         if (findCase(code)) return toast('這個代號已經有了');
         D.cases.push(Object.assign({ code, nick, note, created: Date.now(), items: [] }, extra));
-      } else Object.assign(c, { nick, note }, extra);
-      save(); close(); go(code || c.code);
+      } else {
+        if (code && code !== c.code) {
+          if (D.cases.some(x => x !== c && x.code === code)) return toast('這個代號已經有了');
+          // 改代號：舊代號留著對應，個案用舊連結傳回的結果仍會歸到這裡
+          c.prev = [...new Set([...(c.prev || []), c.code])]; D.deleted = Object.assign(D.deleted || {}, { [c.code]: Date.now() });
+          c.items.forEach(i => { if (i.result) i.result.cn = code; }); c.code = code;
+        }
+        Object.assign(c, { nick, note }, extra);
+      }
+      save(); close(); go(c ? c.code : code);
     };
     const del = s.querySelector('#del');
     if (del) del.onclick = async () => {
@@ -342,23 +351,44 @@
   const noteTitle = (c, n) => `${c.peer ? '同儕晤談 - ' : ''}第${cnum(n.s)}次個案晤談記錄表`;
   const ta = (id, v, ph, rows = 4) => `<textarea class="field ntext" data-f="${id}" rows="${rows}" placeholder="${e(ph || '')}">${e(v || '')}</textarea>`;
 
+  // 晤談紀錄分三步：現場筆記（晤談中隨手記）→ 素材（逐字稿、AI 摘要、手寫照片）→ 記錄表（依 CDA 範本）
+  let noteTab = null;
+  const LIVE_T = [['q', '原話'], ['o', '觀察'], ['n', '筆記']];
+  const liveHTML = x => `<div class="lv lv-${x.t}" data-lv="${e(x.id)}"><span class="lv-tm">${new Date(x.at).toTimeString().slice(0, 5)}</span>
+    <span class="lv-x" contenteditable="true" spellcheck="false">${e(x.x)}</span><button class="lv-del" data-lvdel="${e(x.id)}" aria-label="刪除">×</button></div>`;
   function noteHTML(c, n0) {
-    const n = nv(n0);
+    const n = nv(n0), live = n.live || [], hasForm = NSEC.some(([k]) => n[k] || n[k + 'R']) || n.topic || n.goal;
+    const tab = noteTab || (hasForm ? 'form' : live.length || n.raw ? 'raw' : 'live');
+    const tabs = [['live', '現場筆記', live.length], ['raw', '素材', (n.raw ? 1 : 0) + (n.photos || []).length], ['form', '記錄表', 0]];
     return `<button class="back noprint" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
       <div class="noprint">
-      <div class="row wrap" style="align-items:flex-end;gap:10px"><div class="grow"><p class="sec" style="margin:0">晤談記錄表</p><h1 class="serif" style="font-size:28px">${e(noteTitle(c, n))}</h1></div>
-        <span class="chip ${n.ok ? 'bg-sage' : 'bg-butter'}" id="nst">${n.ok ? '已確認' : '草稿'}</span></div>
-      <div class="ngrid ng3 mt"><label><span class="lab">晤談日期</span><input class="field" type="date" data-f="date" value="${e(n.date)}"></label>
-        <label><span class="lab">第幾次</span><input class="field" data-f="s" inputmode="numeric" value="${e(n.s)}"></label>
-        <label><span class="lab">個案暱稱（化名）</span><input class="field" value="${e(c.alias || '')}" placeholder="在「編輯」設定" disabled></label></div>
-      <div class="ngrid mt"><label><span class="lab">本次晤談主題</span>${ta('topic', n.topic, '', 2)}</label><label><span class="lab">本次晤談目標</span>${ta('goal', n.goal, '1. …', 3)}</label></div>
-      ${NSEC.map(([k, t, ph, phr], i) => `<section class="nsec"><h2 class="serif"><span>${i + 1}</span>${t}</h2>
-        <div class="ngrid"><label><span class="lab">內容紀錄</span>${ta(k, n[k], ph, k === 'next' ? 3 : 8)}</label>
-        <label><span class="lab">諮詢反思、透過諮詢對個案發現</span>${ta(k + 'R', n[k + 'R'], phr, k === 'next' ? 3 : 8)}</label></div></section>`).join('')}
-      <p class="tiny muted" id="nsave" style="margin:10px 0 0">自動儲存</p>
-      <div class="row wrap mt"><button class="btn ${n.ok ? 'white' : 'solid'}" data-nok>${n.ok ? '改回草稿' : '確認定稿'}</button>
-        <button class="btn white" data-ndoc>下載 Word</button><button class="btn white" data-npr>列印 / PDF</button></div>
-      <p class="mt"><button class="linkbtn" data-ndel style="color:var(--accent)">刪除這筆紀錄</button></p></div>`;
+      <div class="row wrap" style="align-items:flex-end;gap:10px"><div class="grow"><p class="sec" style="margin:0">${e(n.date.replace(/-/g, '/'))}</p><h1 class="serif" style="font-size:28px">第 ${e(n.s)} 次晤談</h1></div>
+        <span class="chip ${n.ok ? 'bg-sage' : 'bg-butter'}">${n.ok ? '已確認' : '草稿'}</span></div>
+      <div class="ntabs" role="tablist">${tabs.map(([k, l, cnt]) => `<button role="tab" aria-selected="${k === tab}" data-ntab="${k}">${l}${cnt ? `<small>${cnt}</small>` : ''}</button>`).join('')}</div>
+      ${tab === 'live' ? `
+        <div class="livebox"><div class="lvtype" role="radiogroup">${LIVE_T.map(([k, l], i) => `<button data-lvt="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
+          <textarea class="field" id="lvin" rows="2" placeholder="按 Enter 記下"></textarea></div>
+        <div class="lvlist" id="lvlist">${live.slice().reverse().map(liveHTML).join('')}</div>`
+      : tab === 'raw' ? `
+        <label class="lab" for="rawin">逐字稿或 AI 摘要</label>${ta('raw', n.raw, '直接貼上整段', 10)}
+        <div class="row wrap mt"><label class="btn white" for="rawf">上傳文字檔</label><input type="file" id="rawf" accept=".txt,.md,text/plain,text/markdown" hidden>
+          <label class="btn white" for="phf">上傳手寫筆記照片</label><input type="file" id="phf" accept="image/*" multiple hidden></div>
+        ${(n.photos || []).length ? `<div class="photos mt">${n.photos.map((src, i) => `<figure class="ph"><img src="${src}" alt="手寫筆記 ${i + 1}"><button class="lv-del" data-phdel="${i}" aria-label="刪除照片">×</button></figure>`).join('')}</div>` : ''}
+        <div class="aibox mt"><div class="grow"><b>交給 Claude 整理</b><p class="tiny muted" style="margin:2px 0 0">複製後貼到你的私人 Claude（照片另外附上），再把整理結果貼回記錄表</p></div>
+          <button class="btn solid" data-aicp>複製整理指令</button></div>`
+      : `
+        <div class="aibox"><div class="grow"><b>貼上 Claude 的整理結果</b><p class="tiny muted" style="margin:2px 0 0">會自動填進下面各欄，存成草稿</p></div><button class="btn white" data-aipaste>貼上結果</button></div>
+        <div class="ngrid ng3 mt"><label><span class="lab">晤談日期</span><input class="field" type="date" data-f="date" value="${e(n.date)}"></label>
+          <label><span class="lab">第幾次</span><input class="field" data-f="s" inputmode="numeric" value="${e(n.s)}"></label>
+          <label><span class="lab">個案暱稱（化名）</span><input class="field" value="${e(c.alias || '')}" placeholder="在「編輯」設定" disabled></label></div>
+        <div class="ngrid mt"><label><span class="lab">本次晤談主題</span>${ta('topic', n.topic, '', 2)}</label><label><span class="lab">本次晤談目標</span>${ta('goal', n.goal, '1. …', 3)}</label></div>
+        ${NSEC.map(([k, t, ph, phr], i) => `<section class="nsec"><h2 class="serif"><span>${i + 1}</span>${t}</h2>
+          <div class="ngrid"><label><span class="lab">內容紀錄</span>${ta(k, n[k], ph, k === 'next' ? 3 : 8)}</label>
+          <label><span class="lab">諮詢反思、透過諮詢對個案發現</span>${ta(k + 'R', n[k + 'R'], phr, k === 'next' ? 3 : 8)}</label></div></section>`).join('')}
+        <div class="row wrap mt"><button class="btn ${n.ok ? 'white' : 'solid'}" data-nok>${n.ok ? '改回草稿' : '確認定稿'}</button>
+          <button class="btn white" data-ndoc>下載 Word</button><button class="btn white" data-npr>列印 / PDF</button></div>`}
+      <p class="tiny muted" id="nsave" style="margin:12px 0 0">自動儲存</p>
+      <p class="mt"><button class="linkbtn" data-ndel style="color:var(--accent)">刪除這次晤談</button></p></div>`;
   }
   // 依範本輸出的記錄表（列印、Word、個案報告共用）
   function noteDocHTML(c, n0) {
@@ -371,16 +401,97 @@
       <table class="ndoc-tb"><tr><th style="width:4%"></th><th style="width:48%">內容紀錄</th><th>諮詢反思、透過諮詢對個案發現</th></tr>
       ${NSEC.map(([k, t], i) => `<tr><td class="ndoc-n">${i + 1}</td><td><b>${t}</b><br>${br(n[k])}</td><td>${br(n[k + 'R'])}</td></tr>`).join('')}</table></div>`;
   }
+  // 給私人 Claude 的整理指令（依 CDA 晤談記錄表）
+  const AI_KEYS = [['topic', '本次晤談主題'], ['goal', '本次晤談目標'], ...NSEC.flatMap(([k, t], i) => [[k, `${i + 1} ${t}｜內容紀錄`], [k + 'R', `${i + 1} ${t}｜諮詢反思`]])];
+  function aiPrompt(c, n) {
+    const live = (n.live || []).map(x => `${new Date(x.at).toTimeString().slice(0, 5)} [${LIVE_T.find(t => t[0] === x.t)[1]}] ${x.x}`).join('\n');
+    const prev = (c.notes || []).filter(x => x !== n && (+x.s || 0) < (+n.s || 0)).sort((a, b) => (+a.s) - (+b.s)).map(x => `第 ${x.s} 次：主題 ${x.topic || '—'}；下次目標 ${nv(x).next || '—'}`).join('\n');
+    return `請幫我把一次生涯諮詢晤談整理成 CDA「個案晤談記錄表」。我是 CDA 實習諮詢師，這是第 ${n.s} 次晤談（${n.date}）${c.peer ? '，同儕晤談練習' : ''}。
+
+整理原則：
+- 只根據下面的素材，不要補不存在的內容；不確定的地方寫「（待確認）」。
+- 「個案主述與諮詢歷程」依序寫：個案主訴、個案自述、諮詢師觀察（含非語言線索）、諮詢歷程。
+- 「個案主要問題（評估與診斷）」每點都寫「依據：」，盡量引用個案原話。
+- 「介入」列出使用的技術與工具、各自目的，最後寫「輔導依據：」說明理論觀點（如 Super、CIP 等），標明是建議、由我判斷。
+- 「諮詢反思」欄：先放素材中我自己的反思；再提出可以檢視的地方，例如是否太快給建議、是否回應主訴，標「（建議檢視）」。
+- 「下一次會談目標」要具體，可以建議工具與要追問的問題。
+- 用繁體中文、台灣用語。
+
+請完全照下面的格式輸出（每段用【】標題開頭，不要加其他說明）：
+${AI_KEYS.map(([, l]) => `【${l}】\n…`).join('\n')}
+
+${prev ? `先前晤談：\n${prev}\n\n` : ''}現場筆記：
+${live || '（無）'}
+
+逐字稿或 AI 摘要：
+${n.raw || '（無）'}
+${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆記照片，請一併參考）` : ''}`;
+  }
+  function parseAI(txt) {
+    const out = {}; const re = /【([^】]+)】/g; let m, marks = [];
+    while ((m = re.exec(txt))) marks.push([m[1].trim(), m.index, m.index + m[0].length]);
+    marks.forEach(([l, , end], i) => {
+      const k = AI_KEYS.find(([, x]) => x.replace(/\s/g, '') === l.replace(/\s/g, ''));
+      if (k) out[k[0]] = txt.slice(end, i + 1 < marks.length ? marks[i + 1][1] : undefined).trim().replace(/^…$/, '');
+    });
+    return out;
+  }
+  async function shrinkImg(file) {
+    const url = URL.createObjectURL(file), img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const sc = Math.min(1, 1200 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    return cv.toDataURL('image/jpeg', .72);
+  }
   function bindNote(c, n) {
     if (n.sum !== undefined && n.proc === undefined) { Object.assign(n, nv(n)); delete n.sum; delete n.tools; }
     let t = null;
+    const st = () => document.getElementById('nsave');
+    const later = () => { if (st()) st().textContent = '儲存中…'; clearTimeout(t); t = setTimeout(() => { save(); if (st()) st().textContent = '已自動儲存 ' + new Date().toTimeString().slice(0, 5); }, 600); };
     const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
     document.querySelectorAll('.ntext').forEach(grow);
-    document.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => {
-      if (el.tagName === 'TEXTAREA') grow(el);
-      n[el.dataset.f] = el.value; const st = document.getElementById('nsave'); if (st) st.textContent = '儲存中…';
-      clearTimeout(t); t = setTimeout(() => { save(); if (st) st.textContent = '已自動儲存 ' + new Date().toTimeString().slice(0, 5); }, 600);
-    }));
+    document.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { if (el.tagName === 'TEXTAREA') grow(el); n[el.dataset.f] = el.value; later(); }));
+    on('[data-ntab]', el => { noteTab = el.dataset.ntab; render(); });
+    // 現場筆記
+    const lvin = document.getElementById('lvin');
+    if (lvin) {
+      let type = 'q';
+      on('[data-lvt]', el => { type = el.dataset.lvt; document.querySelectorAll('[data-lvt]').forEach(b => b.setAttribute('aria-pressed', b === el)); lvin.focus(); });
+      lvin.focus();
+      lvin.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
+        ev.preventDefault(); const v = lvin.value.trim(); if (!v) return;
+        const x = { id: CG.rid(), t: type, x: type === 'q' && !/^[「"]/.test(v) ? '「' + v.replace(/」\s*/, '」 ') + (v.includes('」') ? '' : '」') : v, at: Date.now() };
+        n.live = n.live || []; n.live.push(x); lvin.value = ''; save();
+        document.getElementById('lvlist').insertAdjacentHTML('afterbegin', liveHTML(x)); bindLive();
+      });
+      const bindLive = () => {
+        document.querySelectorAll('[data-lv] .lv-x').forEach(el => { if (el._b) return; el._b = 1; el.addEventListener('input', () => { const x = n.live.find(y => y.id === el.parentNode.dataset.lv); if (x) { x.x = el.textContent; later(); } }); });
+        document.querySelectorAll('[data-lvdel]').forEach(el => { if (el._b) return; el._b = 1; el.onclick = () => { n.live = n.live.filter(y => y.id !== el.dataset.lvdel); el.parentNode.remove(); save(); }; });
+      };
+      bindLive();
+    }
+    // 素材
+    const rawf = document.getElementById('rawf');
+    if (rawf) rawf.onchange = async () => { const f = rawf.files[0]; if (!f) return; const txt = await f.text(); n.raw = (n.raw ? n.raw + '\n\n' : '') + txt; save(); render(); toast('已加入逐字稿'); };
+    const phf = document.getElementById('phf');
+    if (phf) phf.onchange = async () => {
+      try { for (const f of phf.files) { n.photos = n.photos || []; n.photos.push(await shrinkImg(f)); } save(); render(); toast('已加入照片'); }
+      catch (x) { toast('照片沒有加成功，請換一張試試'); }
+    };
+    on('[data-phdel]', async el => { if (await CG.ask('刪除這張照片？', '', '刪除')) { n.photos.splice(+el.dataset.phdel, 1); save(); render(); } });
+    on('[data-aicp]', () => { copy(aiPrompt(c, n)); });
+    on('[data-aipaste]', () => {
+      const s = sheet(`<h3>貼上 Claude 的整理結果</h3><textarea class="field" id="aitx" style="min-height:220px" placeholder="【本次晤談主題】…"></textarea><button class="btn solid block mt" id="ok">填入記錄表</button>`);
+      s.querySelector('#ok').onclick = async () => {
+        const got = parseAI(s.querySelector('#aitx').value), ks = Object.keys(got);
+        if (!ks.length) return toast('沒有找到【】標題，請確認是照格式輸出的內容');
+        const filled = ks.filter(k => n[k] && n[k] !== got[k]).length;
+        if (filled && !(await CG.ask('覆蓋已經寫的內容？', `有 ${filled} 個欄位已經有內容，會被新的結果取代。`, '覆蓋'))) return;
+        Object.assign(n, got); n.ok = false; save(); close(); render(); toast(`已填入 ${ks.length} 個欄位，請檢查後確認定稿`);
+      };
+    });
     on('[data-nok]', () => { n.ok = !n.ok; save(); render(); toast(n.ok ? '已確認定稿' : '已改回草稿'); });
     on('[data-npr]', () => window.print());
     on('[data-ndoc]', () => {
@@ -389,7 +500,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/msword' }));
       a.download = `${c.code}-第${n.s || ''}次晤談記錄表.doc`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
-    on('[data-ndel]', async () => { if (await CG.ask('刪除這筆晤談紀錄？', '', '刪除')) { c.notes = c.notes.filter(x => x !== n); save(); go(c.code); } });
+    on('[data-ndel]', async () => { if (await CG.ask('刪除這次晤談？', '現場筆記、素材和記錄表都會一起刪除。', '刪除')) { c.notes = c.notes.filter(x => x !== n); save(); go(c.code); } });
   }
   // 把正式家系圖存成 PNG
   function svgToPng(svg, name) {

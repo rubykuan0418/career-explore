@@ -42,6 +42,12 @@
     const a = [...v.split('@')[0]]; return a.slice(0, 2).join('') + '***'; };
   CG.pn = v => CG.maskPII ? CG.maskName(v) : (v || '');
   CG.pc = v => CG.maskPII ? CG.maskContact(v) : (v || '');
+  // 多個工具的版權註記合併成一行（報告用）
+  CG.creditFor = ts => {
+    const names = [...new Set(ts.filter(t => CG.CREDIT[t]).map(t => t === 'jobs' ? '職游旅人卡' : (CG.CREDIT[t].match(/「([^」]+)」/) || [])[1]).filter(Boolean))];
+    if (!names.length) return '';
+    return `此頁內容參照 © 2026 職游創新職涯發展與諮詢：職涯助人者的成長導航！所發行之${names.map(n => n === '職游旅人卡' ? n : '「' + n + '」').join('、')}，如需商業使用，請洽光徑股份有限公司．統一編號: 91077870${ts.includes('growth') ? '（「外語能力」為另外新增）' : ''}`;
+  };
   CG.fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
   /* ---------- 計算 ---------- */

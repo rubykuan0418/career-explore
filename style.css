@@ -559,3 +559,26 @@ textarea.ftext{min-height:200px}
   .ndoc-tb tr,.ndoc-tb td{break-inside:auto}
   .ndoc-tb th{break-after:avoid}
 }
+.ntabs{display:flex;gap:6px;margin:16px 0 18px;border-bottom:1px solid var(--line)}
+.ntabs button{border:0;background:none;font:inherit;font-size:16px;padding:10px 14px;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:44px}
+.ntabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--primary)}
+.ntabs small{margin-left:6px;font-size:12px;background:var(--butter);border-radius:10px;padding:1px 7px;font-weight:400}
+.livebox{background:var(--card);border:1px solid var(--line);border-radius:22px 12px 24px 10px;padding:12px}
+.livebox .field{border:0;background:transparent;font-size:17px;line-height:1.6;resize:none;min-height:56px;padding:6px 4px}
+.livebox .field:focus{outline:none}
+.lvtype{display:flex;gap:6px;margin-bottom:4px}
+.lvtype button{border:1px solid var(--line);background:var(--bg);border-radius:14px 9px 15px 8px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.lvtype button[aria-pressed=true]{background:var(--primary);color:#FBF7EF;border-color:var(--primary)}
+.lvlist{margin-top:14px;display:grid;gap:8px}
+.lv{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:16px 10px 18px 8px;background:var(--card);border-left:4px solid var(--sand)}
+.lv-q{border-left-color:#C2A878}.lv-o{border-left-color:#8FA88F}.lv-n{border-left-color:#CFC4B8}
+.lv-q .lv-x{font-family:var(--serif);font-size:17px}
+.lv-tm{font-size:12px;color:var(--ink2);padding-top:4px;flex:none;font-variant-numeric:tabular-nums}
+.lv-x{flex:1;min-width:0;line-height:1.7;outline:none;white-space:pre-wrap;word-break:break-word}
+.lv-x:focus{background:var(--bg);border-radius:8px}
+.lv-del{border:0;background:none;color:var(--ink2);font-size:20px;line-height:1;cursor:pointer;width:32px;height:32px;flex:none;border-radius:16px}
+.lv-del:hover{background:var(--bg)}
+.aibox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#F3ECF6;border-radius:20px 12px 22px 10px;padding:14px 16px}
+.aibox .grow{min-width:200px}
+.ph{position:relative;margin:0}
+.ph .lv-del{position:absolute;top:6px;right:6px;background:rgba(255,253,248,.9)}
