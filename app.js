@@ -98,7 +98,7 @@
   }
 
   function welcome() {
-    const t = CG.TOOLS[S.cs.t];
+    const t = CG.TOOLS[S.cs.t], needOk = S.cs.t !== 'intake';
     view(`<div class="hello split"><div class="split-a"><p class="sec">CAREER EXPLORATION ・ 生涯探索</p>
       <h1 class="serif">${S.cs.n ? e(S.cs.n) + '，你好' : '你好'}</h1>${CG.FLOURISH}
       <section class="toolart bg-${t.color}"><i class="cut"></i><i class="cut2"></i>
@@ -108,9 +108,13 @@
         <p class="tiny muted" style="margin:10px 0 0;text-align:right">— ${by()}</p></div>
       ${privacy()}
       <p class="tiny muted">做到一半離開也沒關係，下次打開同一個連結會接著做。</p>
+      ${needOk ? `<label class="checkrow okrow"><input type="checkbox" id="okc"> 我了解這個練習的用途，同意進行</label>` : ''}
       <button class="btn solid block deskonly" data-go>開始</button></div></div>`,
       `<button class="btn solid block" data-go>開始</button>`);
-    on('[data-go]', () => { S.prog = initProg(S.cs.t); save(); run(); });
+    // 使用測驗或評估工具前，先取得個案同意（同意書本身除外）
+    const sync = () => { const ok = !needOk || document.getElementById('okc').checked; document.querySelectorAll('[data-go]').forEach(b => { b.disabled = !ok; b.setAttribute('aria-disabled', !ok); }); };
+    if (needOk) { document.getElementById('okc').addEventListener('change', sync); sync(); }
+    on('[data-go]', () => { if (needOk && !document.getElementById('okc').checked) return; if (needOk) S.ok = Date.now(); S.prog = initProg(S.cs.t); save(); run(); });
     document.body.classList.add('has-desk-cta');
   }
 
@@ -132,6 +136,7 @@
 
   function finish(d) {
     S.result = { v: 1, id: S.cs.id, cn: S.cs.cn, n: S.cs.n, by: S.cs.by, t: S.cs.t, at: Date.now(), d };
+    if (S.ok) S.result.ok = S.ok;
     if (S.cs.self) S.result.self = 1;
     save();
     // 諮詢師自己填（現場牌卡或訪談整理）：直接存回打開這頁的個案管理頁

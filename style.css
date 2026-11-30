@@ -531,3 +531,4 @@ textarea.ftext{min-height:200px}
 .land-stats b{display:block;font-size:28px;line-height:1.15}
 .land-stats b small{font-family:var(--sans);font-size:13px;font-weight:400;margin-left:2px;color:var(--ink2)}
 .land-stats span{font-size:13px;color:var(--ink2)}
+.okrow{background:var(--card);border:1px solid var(--line);border-radius:18px 10px 20px 9px;padding:12px 14px;margin:14px 0;cursor:pointer;min-height:48px}
