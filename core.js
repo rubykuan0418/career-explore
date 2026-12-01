@@ -67,6 +67,8 @@
     if (tool === 'growth') return d.items.map(it => `${CG.INV_BY[it.id].title}（${CG.GROW_LV[it.lv]}）` + (it.id === CG.INV_LANG.id && d.lang ? `[${d.lang.name || '外語'} ${d.lang.skills.join('')}]` : '') + (it.note ? `：${it.note}` : '')).join('｜');
     if (tool === 'future') return (d.words.length ? '關鍵字：' + d.words.join('、') + '｜' : '') + (d.alloc ? '比重：' + CG.FUTURE_ALLOC.map((l, i) => `${l}${d.alloc[i]}`).join('、') + '｜' : '') + CG.FUTURE_QS.filter(q => d.a[q[0]]).map(q => `${q[1]}：${d.a[q[0]]}`).join('｜');
     if (tool === 'odyssey') return d.plans.map((p, i) => `${CG.ODYSSEY[i].short}「${p.name || ''}」` + CG.ODY_GAUGES.map(([k, l]) => `${l}${p.g[k]}`).join('/')).join('｜');
+    if (tool === 'fb') return `理解 ${d.rel}・想談的 ${d.goal}・方式 ${d.way}・整體 ${d.all}` + (d.take ? `｜收穫：${d.take}` : '') + (d.wish ? `｜下次：${d.wish}` : '');
+    if (tool === 'close') return `方向清楚 ${d.clar0}→${d.clar1}・信心 ${d.conf0}→${d.conf1}・整體 ${d.all}｜帶來：${d.came}｜帶走：${d.took}` + (d.act ? `｜行動：${d.act}` : '') + `｜寫作：${d.write}`;
     if (tool === 'cii') return `${d.name}${d.code ? '｜代碼 ' + d.code : ''}｜` + CG.RIASEC_ORDER.filter(k => d.scores[k] != null).map(k => `${k}${d.scores[k]}`).join(' ') + (d.note ? '｜' + d.note : '');
     if (tool === 'intake') return [`稱呼：${CG.pn(d.nick)}`, `聯絡：${CG.pc(d.contact)}`, d.age, d.status, d.job, d.level ? `困擾程度 ${d.level}/10` : '', d.issue ? `主要議題：${d.issue}` : '', d.hope ? `期待：${d.hope}` : '', `錄音：${(d.rec || '').startsWith('同意') ? '同意' : '不同意'}`, `簽名：${CG.pn(d.sign)}（${d.date}）`].filter(Boolean).join('｜');
     if (tool === 'family') return d.people.filter(p => p.grp !== 'me').map(p => `${p.rel}${p.name ? '(' + CG.pn(p.name) + ')' : ''}${p.job ? '：' + p.job : ''}${p.infl ? '，' + p.infl : ''}`).join('｜') + (d.q.some(Boolean) ? '｜' + d.q.filter(Boolean).join('｜') : '');
@@ -316,6 +318,15 @@
         ${d.code ? `<div class="codebox"><span class="tiny muted">興趣代碼</span><div class="bigcode serif">${e(d.code)}</div></div>` : ''}
         ${ks.length ? CG.bars(Object.fromEntries(CG.RIASEC_ORDER.map(k => [k, d.scores[k] || 0]))) + `<div class="xscores">${ks.map(k => `<span>${k} <b>${d.scores[k]}</b></span>`).join('')}</div>` : ''}
         ${d.note ? `<p class="sec mt">報告重點或觀察</p><p class="quote">${e(d.note)}</p>` : ''}`;
+    } else if (r.t === 'fb' || r.t === 'close') {
+      const bar = (l, x) => `<div class="irow"><dt>${e(l)}</dt><dd><span class="lvbar"><i style="width:${(+x || 0) * 10}%"></i></span> <b>${e(x)}</b> / 10</dd></div>`;
+      const pair = (l, a, b) => `<div class="irow"><dt>${e(l)}</dt><dd><span class="lvbar"><i style="width:${(+b || 0) * 10}%"></i></span> <b>${e(a)} → ${e(b)}</b>${+b > +a ? `<span class="tiny muted">　+${b - a}</span>` : ''}</dd></div>`;
+      const txt = (l, x) => x ? `<section class="fsec"><p class="sec">${e(l)}</p><p class="pre">${e(x)}</p></section>` : '';
+      body = r.t === 'fb'
+        ? `<dl class="idl">${bar('被理解、被尊重', d.rel)}${bar('談到想談的事', d.goal)}${bar('方式適合我', d.way)}${bar('整體有幫助', d.all)}</dl>${txt('最有收穫的一件事', d.take)}${txt('下次想多談或調整', d.wish)}`
+        : `<p class="sec">這段時間的改變</p><dl class="idl">${pair('方向的清楚程度', d.clar0, d.clar1)}${pair('對下一步的信心', d.conf0, d.conf1)}${bar('整體有幫助', d.all)}</dl>
+          ${txt('當初帶著什麼來', d.came)}${txt('現在帶走了什麼', d.took)}${txt('已經做的行動', d.act)}${txt('最有幫助的部分', d.help)}${txt('可以更好的地方', d.improve)}
+          <section class="isec"><p class="sec">教學分享與寫作</p><div class="signbox"><p class="small" style="margin:0">教學分享與寫作（去除可辨識資訊）：<b>${e(d.write || '—')}</b></p></div></section>`;
     } else if (r.t === 'intake') {
       const I = CG.INTAKE, row = ([k, label]) => d[k] !== undefined && d[k] !== '' ? `<div class="irow"><dt>${e(label.replace(/（選填）/, ''))}</dt><dd>${k === 'level' ? `<span class="lvbar"><i style="width:${d[k] * 10}%"></i></span> <b>${d[k]}</b> / 10` : e(k === 'nick' ? CG.pn(d[k]) : k === 'contact' ? CG.pc(d[k]) : d[k])}</dd></div>` : '';
       body = `<section class="isec"><p class="sec">同意書</p><div class="signbox"><p class="small" style="margin:0">✓ ${e(I.agree)}</p>

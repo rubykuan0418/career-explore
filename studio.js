@@ -319,7 +319,7 @@
 
   function linkSheet(c, it) {
     const link = caseLink(c, it), T = CG.TOOLS[it.t];
-    const msg = `你好！這是這次諮詢要做的「${T.name}」，大約 ${T.min} 分鐘：\n${link}`;
+    const msg = T.form ? `你好！想請你花 ${T.min} 分鐘填一下「${T.name}」，謝謝你：\n${link}` : `你好！這是這次諮詢要做的「${T.name}」，大約 ${T.min} 分鐘：\n${link}`;
     const s = sheet(`<h3>${T.name}的連結</h3>
       <p class="tiny muted linkbox">${e(link)}</p>
       <div class="stack mt"><a class="btn solid block" href="https://line.me/R/share?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">用 LINE 傳給個案</a>

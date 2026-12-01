@@ -588,3 +588,5 @@ textarea.ftext{min-height:200px}
 .ph .lv-del{position:absolute;top:6px;right:6px;background:rgba(255,253,248,.9)}
 
 .nextat{color:var(--ink);font-weight:600}
+.explain{margin:4px 0 10px;padding-left:20px;font-size:14.5px;line-height:1.75;color:var(--ink2)}
+.explain li{margin-bottom:4px}

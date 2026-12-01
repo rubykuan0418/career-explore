@@ -99,11 +99,11 @@
   }
 
   function welcome() {
-    const t = CG.TOOLS[S.cs.t], needOk = S.cs.t !== 'intake';
+    const t = CG.TOOLS[S.cs.t], needOk = S.cs.t !== 'intake' && !t.form;
     view(`<div class="hello split"><div class="split-a"><p class="sec">CAREER EXPLORATION ・ 生涯探索</p>
       <h1 class="serif">${S.cs.n ? e(S.cs.n) + '，你好' : '你好'}</h1>${CG.FLOURISH}
       <section class="toolart bg-${t.color}"><i class="cut"></i><i class="cut2"></i>
-        <p class="tiny muted" style="margin:0">這次的練習${S.cs.s ? '・第 ' + e(S.cs.s) + ' 次諮詢' : ''}</p>
+        <p class="tiny muted" style="margin:0">${t.form ? '一份小回饋' : '這次的練習'}${S.cs.s ? '・第 ' + e(S.cs.s) + ' 次諮詢' : ''}</p>
         <h2 class="serif">${t.name}</h2><p class="small muted" style="margin:2px 0 0">${t.sub}・約 ${t.min} 分鐘</p></section></div>
       <div class="split-b"><div class="letter"><p style="margin:0;white-space:pre-wrap">${e(S.cs.m || t.msg)}</p>
         <p class="tiny muted" style="margin:10px 0 0;text-align:right">— ${by()}</p></div>
@@ -128,12 +128,13 @@
     if (t === 'growth') return { phase: 'pick', sel: [], lv: {}, note: {}, lang: { name: '', skills: [] } };
     if (t === 'future') return { i: 0, age: '', a: {}, words: ['', '', ''] };
     if (t === 'intake') return { page: 0, v: { date: new Date().toISOString().slice(0, 10) } };
+    if (CG.TOOLS[t] && CG.TOOLS[t].form) return { page: 0, v: {} };
     if (t === 'family') return { phase: 'draw', sel: null, seq: 1, people: [{ id: 0, rel: '我', gen: 0, grp: 'me', job: '', infl: '', feel: null, passed: false }], q: ['', '', ''] };
     if (t === 'odyssey') return { tab: 0, plans: CG.ODYSSEY.map(R => ({ name: '', years: ['', '', '', '', ''], g: { resources: 5, liking: 5, confidence: 5, coherence: 5 }, q: ['', '', ''] })) };
     if (t === 'rainbow') return { phase: 'intro', r: 0, age: '', lv: Object.fromEntries(CG.RAINBOW_ROLES.map(r => [r[0], [0, 0, 0, 0, 0]])), focus: [], fnote: '' };
   }
 
-  const run = () => { document.body.classList.remove('has-desk-cta'); ({ holland, jobs: pickTool, values: pickTool, balance, inventory, growth, future, family, odyssey, rainbow, intake })[S.cs.t](); };
+  const run = () => { document.body.classList.remove('has-desk-cta'); ({ holland, jobs: pickTool, values: pickTool, balance, inventory, growth, future, family, odyssey, rainbow, intake, fb: form, close: form })[S.cs.t](); };
 
   function finish(d) {
     S.result = { v: 1, id: S.cs.id, cn: S.cs.cn, n: S.cs.n, by: S.cs.by, t: S.cs.t, at: Date.now(), d };
@@ -587,6 +588,39 @@
       if (pg < 2) { P.page++; save(); return intake(); }
       const out = { sign: v.sign.trim(), date: v.date, rec: v.rec, agree: true };
       I.p2.concat(I.p3).forEach(([k]) => { if (v[k] !== undefined && String(v[k]).trim() !== '') out[k] = typeof v[k] === 'string' ? v[k].trim() : v[k]; });
+      finish(out);
+    };
+  }
+
+  /* ---------- 晤談回饋／結案回饋 ---------- */
+  function form() {
+    const P = S.prog, v = P.v, pages = CG.FORMS[S.cs.t], pg = P.page, page = pages[pg], T = CG.TOOLS[S.cs.t];
+    const sub = x => String(x || '').replace(/\{by\}/g, byRaw());
+    const field = ([k, label, type, req, opts, hint, ends, explain]) => {
+      const id = 'q-' + k, R = req ? '<span class="req">必填</span>' : '', L = e(sub(label));
+      const H = hint ? `<p class="qhint">${e(sub(hint))}</p>` : '';
+      const X = explain ? `<ul class="explain">${explain.map(x => `<li>${e(sub(x))}</li>`).join('')}</ul>` : '';
+      if (type === 'textarea') return `<div class="qf"><label class="lab" for="${id}">${L}${R}</label>${H}<textarea class="field" id="${id}" data-k="${k}">${e(v[k] || '')}</textarea></div>`;
+      if (type === 'scale') return `<div class="qf"><p class="lab">${L}${R}</p>${H}<div class="scale10" role="group" aria-label="${L}">${Array.from({ length: 10 }, (_, i) => `<button class="${+v[k] === i + 1 ? 'on' : ''}" data-sc="${k}" data-v="${i + 1}">${i + 1}</button>`).join('')}</div>${ends ? `<div class="scale-ends"><span>${e(ends[0])}</span><span>${e(ends[1])}</span></div>` : ''}</div>`;
+      if (type === 'radio') return `<div class="qf"><p class="lab">${L}${R}</p>${X}${H}<div class="row wrap">${opts.map(o => `<button class="opt ${v[k] === o ? 'on' : ''}" data-r="${k}" data-v="${e(o)}">${e(o)}</button>`).join('')}</div></div>`;
+      return '';
+    };
+    const n = pages.length;
+    view(`<div class="row"><span class="grow sec" style="margin:0">${T.name}</span>${n > 1 ? `<span class="count"><b>${pg + 1}</b> / ${n}</span>` : ''}</div>
+      ${n > 1 ? `<div class="prog">${pages.map((_, i) => `<i class="${i <= pg ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      <div class="qform">${page.title ? `<h2 class="serif qh">${e(sub(page.title))}</h2>` : ''}${page.note ? `<p class="muted small">${e(sub(page.note))}</p>` : ''}${page.qs.map(field).join('')}</div>`,
+      `${pg > 0 ? `<button class="btn white" data-prev>上一頁</button>` : ''}<span class="grow"></span><button class="btn solid" id="nx">${pg < n - 1 ? '下一頁' : '送出'}</button>`);
+    const keep = () => { document.querySelectorAll('[data-k]').forEach(el => { v[el.dataset.k] = el.value; }); save(); };
+    document.querySelectorAll('textarea').forEach(el => el.addEventListener('input', keep));
+    on('[data-r]', el => { keep(); v[el.dataset.r] = el.dataset.v; save(); keepScroll(form); });
+    on('[data-sc]', el => { keep(); v[el.dataset.sc] = +el.dataset.v; save(); keepScroll(form); });
+    on('[data-prev]', () => { keep(); P.page--; save(); form(); });
+    document.getElementById('nx').onclick = () => {
+      keep();
+      const miss = page.qs.filter(q => q[3] && !String(v[q[0]] ?? '').trim());
+      if (miss.length) return toast('還有必填的題目：' + sub(miss[0][1]));
+      if (pg < n - 1) { P.page++; save(); return form(); }
+      const out = {}; pages.forEach(p => p.qs.forEach(([k]) => { if (v[k] !== undefined && String(v[k]).trim() !== '') out[k] = typeof v[k] === 'string' ? v[k].trim() : v[k]; }));
       finish(out);
     };
   }
