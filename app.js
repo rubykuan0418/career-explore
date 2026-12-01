@@ -63,7 +63,7 @@
         <div class="split-a"><p class="sec">CAREER EXPLORATION ・ 生涯諮詢</p>
           <h1 class="serif land-h">${e(W.name)}</h1><p class="land-tag serif">${e(W.tagline)}</p>${CG.FLOURISH}
           <section class="toolart bg-pink land-art"><i class="cut"></i><i class="cut2"></i>
-            <p class="tiny muted" style="margin:0">可以一起聊</p>
+            ${W.who ? `<p class="land-who">${e(W.who)}</p>` : ''}<p class="tiny muted" style="margin:${W.who ? '12px' : '0'} 0 0">可以一起聊</p>
             <div class="row wrap" style="margin-top:8px">${W.topics.map(x => `<span class="chip white">${e(x)}</span>`).join('')}</div></section>
           <p class="sec mt">關於我</p>
           <div class="land-stats">${W.stats.map(([n, u, l]) => `<div><b class="serif">${e(n)}<small>${e(u)}</small></b><span>${e(l)}</span></div>`).join('')}</div>
@@ -71,6 +71,7 @@
           ${W.linkedin ? `<a class="btn white mt" href="${e(W.linkedin)}" target="_blank" rel="noopener">在 LinkedIn 看完整經歷 ↗</a>` : ''}</div>
         <div class="split-b">
           <div class="pricecard"><span class="tiny muted">諮詢費用</span><div class="price serif">${e(W.price)}<small>${e(W.unit)}</small></div>
+            ${(W.plans || []).map(([l, p, n]) => `<div class="plan"><span class="tiny muted">${e(l)}</span><b class="serif">${e(p)}</b><small class="tiny muted">${e(n)}</small></div>`).join('')}
             <ul>${W.how.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>
           <form class="applyform" id="apply" novalidate>
             <h2 class="serif">申請諮詢</h2><p class="muted small" style="margin:2px 0 10px">留下聯絡方式，我有空時會回覆你。</p>

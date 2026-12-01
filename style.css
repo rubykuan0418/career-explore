@@ -522,6 +522,10 @@ textarea.ftext{min-height:200px}
 .pricecard{background:var(--card);border-radius:26px 14px 28px 12px;padding:18px 20px;border:1px solid var(--line)}
 .price{font-size:38px;line-height:1.2;margin-top:2px}
 .price small{font-family:var(--sans);font-size:14px;color:var(--ink2);margin-left:8px;font-weight:400}
+.land-who{margin:0;font-size:16px;line-height:1.7}
+.plan{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.plan b{font-size:24px}
+.plan small{flex-basis:100%}
 .pricecard ul{margin:10px 0 0;padding-left:18px;font-size:15px;line-height:1.8}
 .applyform{background:var(--card);border-radius:26px 14px 28px 12px;padding:18px 20px;margin-top:14px;border:1px solid var(--line)}
 .applyform h2{font-size:26px}
