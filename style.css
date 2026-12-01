@@ -586,3 +586,5 @@ textarea.ftext{min-height:200px}
 .aibox .grow{min-width:200px}
 .ph{position:relative;margin:0}
 .ph .lv-del{position:absolute;top:6px;right:6px;background:rgba(255,253,248,.9)}
+
+.nextat{color:var(--ink);font-weight:600}

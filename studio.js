@@ -133,8 +133,17 @@
     bind();
   }
 
+  // 下次晤談：當天的晤談到結束後 3 小時都還算「即將到來」
+  const nextT = c => { if (!c.nextAt || c.closed) return 0; const t = new Date(c.nextAt).getTime(); return t && t > Date.now() - 3 * 3600e3 ? t : 0; };
+  const WD = '日一二三四五六';
+  const nextTxt = c => { const t = nextT(c); if (!t) return ''; const d = new Date(t), td = new Date(); td.setHours(0, 0, 0, 0);
+    const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - td) / 864e5);
+    const day = days === 0 ? '今天' : days === 1 ? '明天' : `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`;
+    return `${day} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   function listHTML() {
-    const cs = D.cases.slice().sort((a, b) => last(b) - last(a));
+    // 排序：有排下次晤談的照時間先後 → 其他進行中的個案照最近活動 → 已結案
+    const rank = c => c.closed ? 2 : nextT(c) ? 0 : 1;
+    const cs = D.cases.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? nextT(a) - nextT(b) : last(b) - last(a)));
     return `<div class="row"><div class="grow"><p class="sec" style="margin:0">CAREER EXPLORATION ・ 諮詢師</p>
         <h1 class="serif" style="font-size:32px">我的個案</h1></div>
         <button class="back" data-pii aria-label="${CG.maskPII ? '顯示個資' : '隱藏個資'}" title="${CG.maskPII ? '顯示個資' : '隱藏個資'}" style="margin:0 2px 0 0">${CG.maskPII ? IC.eyeoff : IC.eye}</button>
@@ -146,8 +155,8 @@
       <div class="mt">${cs.length ? cs.map(c => {
         const done = c.items.filter(i => i.result).length, wait = c.items.length - done;
         return `<button class="listrow ${c.code === sel ? 'cur' : ''}" data-c="${e(c.code)}"><span class="caseav serif">${e(c.code.length > 2 ? c.code.slice(-2) : c.code)}</span>
-          <span class="grow"><b>${e(c.code)}</b> <span class="muted">${e(CG.pn(c.nick))}</span><br>
-          <span class="tiny muted">${c.items.length ? `完成 ${done}${wait ? `・等待 ${wait}` : ''}` : '尚未指派'}</span></span>
+          <span class="grow"><b>${e(c.code)}</b> <span class="muted">${e(c.nick || c.alias || '')}</span><br>
+          ${nextT(c) ? `<span class="tiny nextat">下次 ${nextTxt(c)}</span>` : `<span class="tiny muted">${c.items.length ? `完成 ${done}${wait ? `・等待 ${wait}` : ''}` : '尚未指派'}</span>`}</span>
           ${newOnes(c) ? '<span class="chip bg-sage">新結果</span>' : c.closed ? '<span class="chip white">已結案</span>' : ''}${IC.next}</button>`; }).join('')
         : `<div class="card center" style="padding:30px">還沒有個案</div>`}</div>
       <p class="center mt"><button class="linkbtn" data-bk>備份與還原</button></p>
@@ -159,6 +168,7 @@
     return `${wide() ? '' : `<button class="back" data-home>${IC.back}我的個案</button>`}
       <div class="row"><div class="grow"><h1 class="serif" style="font-size:32px">${e(c.code)} <span class="muted" style="font-size:22px">${e(CG.pn(c.nick))}</span></h1></div>
         <button class="linkbtn" data-edit>編輯</button>${wide() ? `<button class="btn solid" data-assign>${IC.plus}指派工具</button>` : ''}</div>
+      ${nextT(c) ? `<button class="chip bg-butter" data-edit style="display:inline-flex;margin-top:6px;border:0;cursor:pointer">下次晤談 ${nextTxt(c)}</button>` : c.closed ? '' : `<button class="linkbtn" data-edit style="margin-top:6px">${IC.plus}排下次晤談</button>`}
       ${c.closed ? `<p class="chip bg-sage" style="display:inline-flex;margin-top:6px">已結案${c.closedAt ? '・' + e(c.closedAt.replace(/-/g, '/')) : ''}</p>` : ''}
       ${c.note ? `<p class="quote" style="margin-top:10px">${e(c.note)}</p>` : ''}
       ${c.closed && c.closeSum ? `<p class="sec mt">結案摘要</p><p class="quote pre">${e(c.closeSum)}</p>` : ''}
@@ -255,6 +265,7 @@
       <p class="tiny muted" style="margin:4px 0 0">${c ? '改代號後，個案手上的舊連結仍然有效。' : '已自動編號，也可以自己改。'}</p>
       <label class="lab mt" for="nk">個案看到的稱呼</label><input class="field" id="nk" value="${e(c ? c.nick : '')}" placeholder="例如 小安">
       <label class="lab mt" for="al">化名（記錄表用）</label><input class="field" id="al" value="${e(c && c.alias || '')}" placeholder="例如 Kate">
+      <label class="lab mt" for="nx">下次晤談</label><input class="field" type="datetime-local" id="nx" value="${e(c && c.nextAt || '')}">
       <label class="checkrow mt"><input type="checkbox" id="pe" ${c && c.peer ? 'checked' : ''}> 同儕晤談練習</label>
       <label class="lab mt" for="nt">備註（只有你看得到）</label><textarea class="field" id="nt">${e(c ? c.note : '')}</textarea>
       ${c ? `<label class="checkrow mt"><input type="checkbox" id="cl" ${c.closed ? 'checked' : ''}> 已結案</label>
@@ -265,7 +276,7 @@
     const clc = s.querySelector('#cl'); if (clc) clc.onchange = () => { s.querySelector('#clbox').hidden = !clc.checked; };
     s.querySelector('#ok').onclick = () => {
       const code = s.querySelector('#cd').value.trim(), nick = s.querySelector('#nk').value.trim(), note = s.querySelector('#nt').value.trim();
-      const extra = { alias: s.querySelector('#al').value.trim(), peer: s.querySelector('#pe').checked };
+      const extra = { alias: s.querySelector('#al').value.trim(), peer: s.querySelector('#pe').checked, nextAt: s.querySelector('#nx').value };
       if (clc) Object.assign(extra, { closed: clc.checked, closedAt: clc.checked ? s.querySelector('#cla').value : '', closeSum: s.querySelector('#cls').value.trim() });
       if (!c) {
         if (!code) return toast('請填個案代號');
