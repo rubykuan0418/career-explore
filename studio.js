@@ -27,13 +27,14 @@
   if (!D.settings.endpoint) D.settings.endpoint = DEF.settings.endpoint;
   // 本機儲存；設定了試算表與金鑰時，同時備份到雲端，讓公司和家裡的電腦看到同一份資料
   let pushTimer = null;
-  const save = (local) => {
+  const save = (local) => saveAll(local);
+  function saveAll(local) {
     D.updated = Date.now();
     let cur = null; try { cur = sel; } catch (z) {}
     if (!local && cur) { const c = D.cases.find(x => x.code === cur); if (c) c.mod = D.updated; }
     try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) { toast('瀏覽器無法儲存，請先備份資料'); }
     if (!local && cloudOn()) { clearTimeout(pushTimer); pushTimer = setTimeout(pushCloud, 1500); }
-  };
+  }
   const cloudOn = () => !!(D.settings.endpoint && D.settings.key && D.settings.cloud);
   let cloudState = '';
   async function pushCloud() {
@@ -43,6 +44,23 @@
       cloudState = '已同步到雲端 ' + new Date().toTimeString().slice(0, 5); paintCloud();
     } catch (x) { cloudState = '雲端同步失敗，資料仍存在這台電腦'; paintCloud(); }
   }
+  // 同一個案兩邊都有：逐欄位合併，寫進本機那份（畫面上正在編輯的物件不會被換掉）
+  const CF = ['nick', 'note', 'alias', 'peer', 'nextAt', 'closed', 'closedAt', 'closeSum', 'dup'];
+  function mergeSame(L, R, del) {
+    const lf = L.fmod || {}, rf = R.fmod || {}, Rnewer = (R.mod || R.created || 0) > (L.mod || L.created || 0);
+    CF.forEach(k => { const a = lf[k] || 0, b = rf[k] || 0; if (b > a || (b === a && Rnewer && R[k] !== undefined)) L[k] = R[k]; });
+    L.fmod = Object.assign({}, lf); Object.entries(rf).forEach(([k, t]) => { L.fmod[k] = Math.max(L.fmod[k] || 0, t); });
+    L.prev = [...new Set([...(L.prev || []), ...(R.prev || [])])];
+    R.items.forEach(ri => { if (del['i:' + ri.id]) return; const li = L.items.find(x => x.id === ri.id);
+      if (!li) return L.items.push(ri);
+      const rBetter = (ri.mod || 0) > (li.mod || 0) || (!li.result && ri.result) || (li.result && ri.result && ri.result.at > li.result.at);
+      if (rBetter) { const seen = li.seen || ri.seen; if (!ri.result) delete li.result; Object.assign(li, ri); li.seen = seen; } });
+    (R.notes || []).forEach(rn => { if (del['n:' + rn.id]) return; L.notes = L.notes || []; const ln = L.notes.find(x => x.id === rn.id);
+      if (!ln) return L.notes.push(rn);
+      if ((rn.mod || 0) > (ln.mod || 0)) { Object.keys(ln).forEach(k => { if (!(k in rn)) delete ln[k]; }); Object.assign(ln, rn); } });
+    L.mod = Math.max(L.mod || 0, R.mod || 0);
+    return L;
+  }
   async function pullCloud(force) {
     if (!cloudOn()) return;
     try {
@@ -50,20 +68,23 @@
       const j = await (await fetch(endpoint + (endpoint.includes('?') ? '&' : '?') + 'action=load&key=' + encodeURIComponent(key))).json();
       if (j.error) throw new Error(j.error);
       const remote = j.data ? JSON.parse(j.data) : { cases: [] };
+      const snap = a => JSON.stringify(a.slice().sort((x, y) => x.code.localeCompare(y.code))), before = snap(D.cases), remoteStr = snap(remote.cases || []);
       // 合併兩邊：不同個案都保留；同一個案取較新修改的版本；刪掉的個案不會被另一台裝置救回來
       const del = Object.assign({}, remote.deleted || {});
       Object.entries(D.deleted || {}).forEach(([k, t]) => { del[k] = Math.max(del[k] || 0, t); });
       const m = new Map(), ts = c => c.mod || c.created || 0;
       const used = k => m.has(k) || del[k] || [...m.values(), ...D.cases, ...(remote.cases || [])].some(x => x.code === k || (x.prev || []).includes(k));
       const free = () => { let n = Math.max(0, ...[...m.keys()].map(k => +((k.match(/^C(\d+)$/) || [])[1] || 0))) + 1; while (used('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
-      const put = c => { const t = del[c.code]; if (t && ts(c) <= t) return; const o = m.get(c.code);
+      const put = (c, isLocal) => { const t = del[c.code]; if (t && ts(c) <= t) return; const o = m.get(c.code);
         if (o && o.created && c.created && o.created !== c.created) { c.dup = c.code; c.code = free(); m.set(c.code, c); return; } // 兩台裝置各自建了同代號的個案：改號並標記，是同一人的話可以合併
-        if (!o || ts(c) > ts(o)) m.set(c.code, c); };
-      (remote.cases || []).forEach(put); D.cases.forEach(put);
-      const merged = [...m.values()], sig = a => JSON.stringify(a.map(c => [c.code, ts(c)]).sort());
-      const localChanged = sig(merged) !== sig(D.cases), remoteChanged = !j.data || sig(merged) !== sig(remote.cases || []) || JSON.stringify(del) !== JSON.stringify(remote.deleted || {});
+        if (!o) return m.set(c.code, c);
+        m.set(c.code, isLocal ? mergeSame(c, o, del) : mergeSame(o, c, del)); };
+      (remote.cases || []).forEach(c => put(c, false)); D.cases.forEach(c => put(c, true));
+      m.forEach(c => { c.items = c.items.filter(i => !del['i:' + i.id]); if (c.notes) c.notes = c.notes.filter(n => !del['n:' + n.id]); });
+      const merged = [...m.values()], after = snap(merged);
+      const localChanged = after !== before, remoteChanged = !j.data || after !== remoteStr || JSON.stringify(del) !== JSON.stringify(remote.deleted || {});
       D.cases = merged; D.deleted = del;
-      if (localChanged) { if (sel && !findCase(sel)) sel = null; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) {} render(); toast('已和其他裝置的資料合併'); }
+      if (localChanged) { if (sel && !findCase(sel)) sel = null; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (x) {} if (!document.getElementById('sh') && !document.activeElement.matches('input, textarea')) render(); toast('已和其他裝置的資料合併'); }
       if (remoteChanged) await pushCloud();
       cloudState = '已和雲端同步 ' + new Date().toTimeString().slice(0, 5); paintCloud();
     } catch (x) { cloudState = '連不上雲端，先用這台電腦的資料'; paintCloud(); }
@@ -119,7 +140,7 @@
   function render() {
     if (sel && !findCase(sel)) { sel = null; item = null; }
     const c = sel && findCase(sel);
-    if (c && item) { item.seen = true; save(); }
+    if (c && item && !item.seen) { item.seen = true; save(true); }
     let main, bottom = '';
     if (wide()) {
       const right = !c ? `<div class="pane-empty"><p class="serif" style="font-size:24px">選一位個案</p><p class="muted small">或按「新增個案」開始。</p></div>`
@@ -255,7 +276,7 @@
       on('[data-cs]', () => { const m = CG.maskPII; CG.maskPII = true; const t = `${c.code} ${CG.TOOLS[r.t].name}（${CG.fmtDate(r.at)}）\n${CG.summary(r.t, r.d)}${r.note ? '\n個案的話：' + r.note : ''}`; CG.maskPII = m; copy(t); });
       on('[data-pr]', () => window.print());
       on('[data-geno]', () => svgToPng(document.querySelector('#geno svg'), `家系圖-${c.code}-${stamp()}.png`));
-      on('[data-delr]', async () => { if (await CG.ask('刪除這筆結果？', '', '刪除')) { delete item.result; item.seen = false; save(); go(c.code); } });
+      on('[data-delr]', async () => { if (await CG.ask('刪除這筆結果？', '', '刪除')) { delete item.result; item.seen = false; item.mod = Date.now(); save(); go(c.code); } });
     }
   }
 
@@ -311,7 +332,10 @@
           c.prev = [...new Set([...(c.prev || []), c.code])]; D.deleted = Object.assign(D.deleted || {}, { [c.code]: Date.now() });
           c.items.forEach(i => { if (i.result) i.result.cn = code; }); c.code = code;
         }
-        Object.assign(c, { nick, note }, extra);
+        const live = D.cases.find(x => x.code === c.code) || c; // 編輯途中若同步換過資料，寫到目前那份
+        const nv = Object.assign({ nick, note }, extra), now = Date.now();
+        Object.keys(nv).forEach(k => { if ((live[k] ?? '') !== (nv[k] ?? '')) { live.fmod = live.fmod || {}; live.fmod[k] = now; } });
+        Object.assign(live, nv); c = live;
       }
       save(); close(); go(c ? c.code : code);
     };
@@ -353,7 +377,7 @@
     s.querySelector('#cm').onclick = () => copy(msg);
     s.querySelector('#cl').onclick = () => copy(link);
     s.querySelector('#self').onclick = () => { const w = window.open(caseLink(c, it, true), '_blank'); if (!w) toast('瀏覽器擋住了新分頁，請允許彈出視窗'); close(); };
-    s.querySelector('#del').onclick = async () => { if (await CG.ask('刪除這筆指派？', '', '刪除')) { c.items = c.items.filter(x => x !== it); save(); close(); go(c.code); } };
+    s.querySelector('#del').onclick = async () => { if (await CG.ask('刪除這筆指派？', '', '刪除')) { c.items = c.items.filter(x => x !== it); D.deleted = Object.assign(D.deleted || {}, { ['i:' + it.id]: Date.now() }); save(); close(); go(c.code); } };
   }
 
   /* ---------- 外部測驗（例如 PAC 平台的 CII）結果紀錄 ---------- */
@@ -487,6 +511,7 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
     return cv.toDataURL('image/jpeg', .72);
   }
   function bindNote(c, n) {
+    const save = l => { n.mod = Date.now(); saveAll(l); };
     if (n.sum !== undefined && n.proc === undefined) { Object.assign(n, nv(n)); delete n.sum; delete n.tools; }
     let t = null;
     const st = () => document.getElementById('nsave');
@@ -542,7 +567,7 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/msword' }));
       a.download = `${c.code}-第${n.s || ''}次晤談記錄表.doc`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
-    on('[data-ndel]', async () => { if (await CG.ask('刪除這次晤談？', '現場筆記、素材和記錄表都會一起刪除。', '刪除')) { c.notes = c.notes.filter(x => x !== n); save(); go(c.code); } });
+    on('[data-ndel]', async () => { if (await CG.ask('刪除這次晤談？', '現場筆記、素材和記錄表都會一起刪除。', '刪除')) { c.notes = c.notes.filter(x => x !== n); D.deleted = Object.assign(D.deleted || {}, { ['n:' + n.id]: Date.now() }); save(); go(c.code); } });
   }
   // 把正式家系圖存成 PNG
   function svgToPng(svg, name) {
@@ -575,7 +600,7 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
     let it = c.items.find(i => i.id === r.id);
     if (!it) { it = { id: r.id || CG.rid(), t: r.t, s: '', m: '', at: r.at }; c.items.push(it); }
     if (it.result && it.result.at >= r.at && (it.result.note || '') === (r.note || '')) return 'same';
-    it.result = r; it.seen = false; c.mod = Date.now(); return 'new';
+    it.result = r; it.seen = false; it.mod = c.mod = Date.now(); return 'new';
   }
   const parseLinks = async txt => Promise.all((txt.match(CG.LINK_RE) || []).map(m => CG.unpack(m.replace(/^[?&#]r=/, ''))));
 
