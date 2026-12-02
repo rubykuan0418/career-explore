@@ -54,9 +54,10 @@
       const del = Object.assign({}, remote.deleted || {});
       Object.entries(D.deleted || {}).forEach(([k, t]) => { del[k] = Math.max(del[k] || 0, t); });
       const m = new Map(), ts = c => c.mod || c.created || 0;
-      const free = () => { let n = 1; while (m.has('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
+      const used = k => m.has(k) || del[k] || [...m.values(), ...D.cases, ...(remote.cases || [])].some(x => x.code === k || (x.prev || []).includes(k));
+      const free = () => { let n = Math.max(0, ...[...m.keys()].map(k => +((k.match(/^C(\d+)$/) || [])[1] || 0))) + 1; while (used('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
       const put = c => { const t = del[c.code]; if (t && ts(c) <= t) return; const o = m.get(c.code);
-        if (o && o.created && c.created && o.created !== c.created) { c.code = free(); m.set(c.code, c); return; } // 兩台裝置各自建了同代號的不同個案
+        if (o && o.created && c.created && o.created !== c.created) { c.dup = c.code; c.code = free(); m.set(c.code, c); return; } // 兩台裝置各自建了同代號的個案：改號並標記，是同一人的話可以合併
         if (!o || ts(c) > ts(o)) m.set(c.code, c); };
       (remote.cases || []).forEach(put); D.cases.forEach(put);
       const merged = [...m.values()], sig = a => JSON.stringify(a.map(c => [c.code, ts(c)]).sort());
@@ -169,6 +170,7 @@
       <div class="row"><div class="grow"><h1 class="serif" style="font-size:32px">${e(c.code)} <span class="muted" style="font-size:22px">${e(CG.pn(c.nick))}</span></h1></div>
         <button class="linkbtn" data-edit>編輯</button>${wide() ? `<button class="btn solid" data-assign>${IC.plus}指派工具</button>` : ''}</div>
       ${nextT(c) ? `<button class="chip bg-butter" data-edit style="display:inline-flex;margin-top:6px;border:0;cursor:pointer">下次晤談 ${nextTxt(c)}</button>` : c.closed ? '' : `<button class="linkbtn" data-edit style="margin-top:6px">${IC.plus}排下次晤談</button>`}
+      ${c.dup && findCase(c.dup) && findCase(c.dup) !== c ? `<div class="dupnote small">同步時發現另一台裝置也有 ${e(c.dup)}，這筆改成 ${e(c.code)}。<span class="row" style="gap:8px;margin-top:6px"><button class="btn solid" data-mergedup>是同一人，合併到 ${e(c.dup)}</button><button class="btn white" data-keepdup>不同人，保留</button></span></div>` : ''}
       ${c.closed ? `<p class="chip bg-sage" style="display:inline-flex;margin-top:6px">已結案${c.closedAt ? '・' + e(c.closedAt.replace(/-/g, '/')) : ''}</p>` : ''}
       ${c.note ? `<p class="quote" style="margin-top:10px">${e(c.note)}</p>` : ''}
       ${c.closed && c.closeSum ? `<p class="sec mt">結案摘要</p><p class="quote pre">${e(c.closeSum)}</p>` : ''}
@@ -237,6 +239,8 @@
     on('[data-detail]', () => go(sel));
     if (!c) return;
     on('[data-edit]', () => editCase(c));
+    on('[data-mergedup]', () => askMerge(c, findCase(c.dup)));
+    on('[data-keepdup]', () => { delete c.dup; save(); render(); });
     on('[data-assign]', () => assign(c));
     on('[data-i]', el => { const it = c.items.find(i => i.id === el.dataset.i); it.result ? go(c.code, it) : linkSheet(c, it); });
     on('[data-report]', () => go(c.code, null, true));
@@ -259,6 +263,21 @@
   // 自動編號：C001、C002…（跳過已用過的）
   // 接著目前最大的號碼往下編（例如已有 C012，下一個就是 C013）
   const nextCode = () => { const max = Math.max(0, ...D.cases.map(c => +((c.code.match(/^C(\d+)$/) || [])[1] || 0))); let n = max + 1; while (findCase('C' + String(n).padStart(3, '0'))) n++; return 'C' + String(n).padStart(3, '0'); };
+  // 把 src 合併進 dst：指派、結果、晤談記錄搬過去，src 移除，舊代號留著對應
+  function mergeCase(src, dst) {
+    src.items.forEach(i => { if (!dst.items.some(x => x.id === i.id)) { if (i.result) i.result.cn = dst.code; dst.items.push(i); } });
+    (src.notes || []).forEach(n => { dst.notes = dst.notes || []; if (!dst.notes.some(x => x.id === n.id)) dst.notes.push(n); });
+    ['nick', 'alias', 'nextAt', 'closeSum', 'closedAt'].forEach(f => { if (!dst[f] && src[f]) dst[f] = src[f]; });
+    if (src.note && src.note !== dst.note) dst.note = [dst.note, src.note].filter(Boolean).join('\n');
+    dst.prev = [...new Set([...(dst.prev || []), src.code, ...(src.prev || [])])].filter(k => k !== dst.code);
+    delete dst.dup; dst.mod = Date.now();
+    D.cases = D.cases.filter(x => x !== src); D.deleted = Object.assign(D.deleted || {}, { [src.code]: Date.now() });
+    sel = dst.code; save(); close(); go(dst.code); toast(`已把 ${src.code} 合併到 ${dst.code}`);
+  }
+  async function askMerge(src, dst) {
+    if (!dst || dst === src) return;
+    if (await CG.ask(`把 ${src.code} 合併到 ${dst.code}？`, `${src.code} 的指派、結果和晤談記錄會移到 ${dst.code}，${src.code} 這個代號會移除；個案手上的舊連結仍然有效。`, '合併')) mergeCase(src, dst);
+  }
   function editCase(c) {
     const s = sheet(`<h3>${c ? '編輯個案' : '新增個案'}</h3>
       <label class="lab" for="cd">個案代號</label><input class="field" id="cd" value="${e(c ? c.code : nextCode())}">
@@ -272,7 +291,10 @@
       <div id="clbox" ${c.closed ? '' : 'hidden'}><label class="lab mt" for="cla">結案日期</label><input class="field" type="date" id="cla" value="${e(c.closedAt || new Date().toISOString().slice(0, 10))}">
       <label class="lab mt" for="cls">結案摘要</label><textarea class="field" id="cls" style="min-height:110px">${e(c.closeSum || '')}</textarea></div>` : ''}
       <button class="btn solid block mt" id="ok">儲存</button>
+      ${c && D.cases.length > 1 ? `<details class="mt"><summary class="small">合併到另一個個案</summary>
+        <div class="row mt"><select class="field grow" id="mg">${D.cases.filter(x => x !== c).sort((a, b) => a.code.localeCompare(b.code)).map(x => `<option value="${e(x.code)}" ${x.code === c.dup ? 'selected' : ''}>${e(x.code)}　${e(x.nick || x.alias || '')}</option>`).join('')}</select><button class="btn white" id="mgo">合併</button></div></details>` : ''}
       ${c ? '<p class="center"><button class="linkbtn" id="del" style="color:var(--accent)">刪除這個個案</button></p>' : ''}`);
+    const mgo = s.querySelector('#mgo'); if (mgo) mgo.onclick = () => askMerge(c, D.cases.find(x => x.code === s.querySelector('#mg').value));
     const clc = s.querySelector('#cl'); if (clc) clc.onchange = () => { s.querySelector('#clbox').hidden = !clc.checked; };
     s.querySelector('#ok').onclick = () => {
       const code = s.querySelector('#cd').value.trim(), nick = s.querySelector('#nk').value.trim(), note = s.querySelector('#nt').value.trim();
