@@ -858,16 +858,20 @@
       return;
     }
     const s = sheet(`<div class="center" id="st"><span class="spin"></span><p class="muted small">傳送中…</p></div>`);
-    let ok = true;
-    try {
-      await fetch(S.cs.e, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ id: r.id, cn: r.cn, n: r.n, tool: T.name, summary: CG.summary(r.t, r.d), note: r.note || '', link }) });
-    } catch (x) { ok = false; }
-    if (ok) { S.sent = Date.now(); save(); done(); }
-    const s2 = sheet(ok
-      ? `<div class="center"><div class="done-ic">${IC.check}</div><h3>已傳給${by()}</h3></div>
-         <p class="muted small center">也可以用 LINE 傳連結，提醒${by()}一下。</p>${shareBlock}`
-      : `<h3>沒有傳出去</h3><p class="muted small">可能是網路不穩，改用 LINE 傳連結吧。</p>${shareBlock}`);
+    const body = JSON.stringify({ id: r.id, cn: r.cn, n: r.n, tool: T.name, summary: CG.summary(r.t, r.d), note: r.note || '', link });
+    // 先用一般請求送出，能讀到回覆「ok」就確定送到了；讀不到時再補送一次，並改用連結當備援
+    let sure = false;
+    try { const res = await fetch(S.cs.e, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); sure = (await res.text()).trim() === 'ok'; } catch (x) {}
+    if (!sure) { try { await fetch(S.cs.e, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); } catch (x) {} }
+    S.sent = Date.now(); save(); done();
+    if (sure) {
+      const note = `${byRaw()}您好，我完成「${T.name}」了，結果已經傳給你。`;
+      sheet(`<div class="center"><div class="done-ic">${IC.check}</div><h3>已傳給${by()}</h3></div>
+        <p class="muted small center">想跟${by()}說一聲的話：</p>
+        <div class="stack mt"><a class="btn white block" href="${lineUrl(note)}" target="_blank" rel="noopener">用 LINE 告訴${by()}</a></div>`);
+      return;
+    }
+    const s2 = sheet(`<h3>傳給${by()}</h3><p class="muted small">網路有點不穩，為了保險，請用 LINE 把連結傳給${by()}。</p>${shareBlock}`);
     s2.querySelector('#cp').onclick = () => copy(link);
   }
 
