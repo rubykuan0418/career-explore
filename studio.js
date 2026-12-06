@@ -299,14 +299,14 @@
     if (!dst || dst === src) return;
     if (await CG.ask(`把 ${src.code} 合併到 ${dst.code}？`, `${src.code} 的指派、結果和晤談記錄會移到 ${dst.code}，${src.code} 這個代號會移除；個案手上的舊連結仍然有效。`, '合併')) mergeCase(src, dst);
   }
-  const ALIASES = ['Amber', 'Aria', 'Ash', 'Bella', 'Blair', 'Brooke', 'Cara', 'Cleo', 'Cora', 'Daisy', 'Dana', 'Eden', 'Elle', 'Emma', 'Eva', 'Fay', 'Fern', 'Gemma', 'Grace', 'Hana', 'Hazel', 'Iris', 'Ivy', 'Jade', 'June', 'Kai', 'Lena', 'Lily', 'Luna', 'Mia', 'Mila', 'Nora', 'Olive', 'Pearl', 'Quinn', 'Rae', 'Rose', 'Ruth', 'Sage', 'Sky', 'Tess', 'Vera', 'Wren', 'Yuki', 'Zoe',
-    'Adam', 'Alex', 'Ben', 'Blake', 'Cole', 'Dean', 'Eli', 'Evan', 'Finn', 'Gabe', 'Hugo', 'Ian', 'Jack', 'Jay', 'Joel', 'Kent', 'Leo', 'Liam', 'Luke', 'Max', 'Milo', 'Neil', 'Noah', 'Owen', 'Paul', 'Ray', 'Reid', 'Ryan', 'Sam', 'Seth', 'Theo', 'Toby', 'Wade', 'Will', 'Zack'];
+  const ALIASES = ['烏龍', '包種', '東方美人', '鐵觀音', '碧螺春', '龍井', '普洱', '紅玉', '蜜香', '金萱', '四季春', '翠玉', '凍頂', '白毫', '梨山', '杉林溪', '白牡丹', '大紅袍', '正山小種', '伯爵', '大吉嶺', '阿薩姆', '錫蘭', '祁門', '玄米', '抹茶', '焙茶', '煎茶', '玉露', '茉莉', '桂花', '洋甘菊', '薄荷', '玫瑰', '蕎麥', '柚香',
+    '拿鐵', '摩卡', '卡布', '美式', '馥列白', '瑪奇朵', '可塔朵', '濃縮', '冷萃', '手沖', '藝伎', '耶加雪菲', '西達摩', '曼特寧', '藍山', '肯亞', '瓜地馬拉', '哥倫比亞', '黃金曼巴', '日曬', '水洗', '蜜處理', '拉花', '奶泡']
   function editCase(c) {
     const s = sheet(`<h3>${c ? '編輯個案' : '新增個案'}</h3>
       <label class="lab" for="cd">個案代號</label><input class="field" id="cd" value="${e(c ? c.code : nextCode())}">
       <p class="tiny muted" style="margin:4px 0 0">${c ? '改代號後，個案手上的舊連結仍然有效。' : '已自動編號，也可以自己改。'}</p>
       <label class="lab mt" for="nk">個案看到的稱呼</label><input class="field" id="nk" value="${e(c ? c.nick : '')}" placeholder="例如 小安">
-      <label class="lab mt" for="al">化名（記錄表用）</label><input class="field" id="al" value="${e(c && c.alias || '')}" placeholder="例如 Kate">
+      <label class="lab mt" for="al">化名（記錄表用）</label><input class="field" id="al" value="${e(c && c.alias || '')}" placeholder="例如 烏龍">
       <div class="row wrap" id="alsug" style="gap:6px;margin-top:8px"></div>
       <label class="lab mt" for="nx">下次晤談</label><input class="field" type="datetime-local" id="nx" value="${e(c && c.nextAt || '')}">
       <label class="checkrow mt"><input type="checkbox" id="pe" ${c && c.peer ? 'checked' : ''}> 同儕晤談練習</label>
