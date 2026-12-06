@@ -54,7 +54,7 @@
     R.items.forEach(ri => { if (del['i:' + ri.id]) return; const li = L.items.find(x => x.id === ri.id);
       if (!li) return L.items.push(ri);
       const rBetter = (ri.mod || 0) > (li.mod || 0) || (!li.result && ri.result) || (li.result && ri.result && ri.result.at > li.result.at);
-      if (rBetter) { const seen = li.seen || ri.seen; if (!ri.result) delete li.result; Object.assign(li, ri); li.seen = seen; } });
+      const seen = li.seen || ri.seen; if (rBetter) { if (!ri.result) delete li.result; Object.assign(li, ri); } li.seen = seen; });
     (R.notes || []).forEach(rn => { if (del['n:' + rn.id]) return; L.notes = L.notes || []; const ln = L.notes.find(x => x.id === rn.id);
       if (!ln) return L.notes.push(rn);
       if ((rn.mod || 0) > (ln.mod || 0)) { Object.keys(ln).forEach(k => { if (!(k in rn)) delete ln[k]; }); Object.assign(ln, rn); } });
@@ -140,7 +140,7 @@
   function render() {
     if (sel && !findCase(sel)) { sel = null; item = null; }
     const c = sel && findCase(sel);
-    if (c && item && !item.seen) { item.seen = true; save(true); }
+    if (c && item && !item.seen) { item.seen = true; save(true); if (cloudOn()) { clearTimeout(pushTimer); pushTimer = setTimeout(pushCloud, 1500); } } // 看過就同步到其他裝置，但不算修改個案
     let main, bottom = '';
     if (wide()) {
       const right = !c ? `<div class="pane-empty"><p class="serif" style="font-size:24px">選一位個案</p><p class="muted small">或按「新增個案」開始。</p></div>`
