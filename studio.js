@@ -230,7 +230,8 @@
         ${c.closed && c.closeSum ? `<section class="rp-sec"><h2 class="serif">結案摘要</h2><p class="pre">${e(c.closeSum)}</p></section>` : ''}
         ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => { const v = nv(n); return NSEC.some(([k]) => v[k] || v[k + 'R']) || v.topic ? noteDocHTML(c, n) : `<div class="rp-note"><b>第 ${e(n.s)} 次・${e(n.date.replace(/-/g, '/'))}・現場筆記</b>${n.plan ? `<p class="small pre" style="margin:6px 0 0"><b>今天的安排</b>\n${e(n.plan)}</p>` : ''}${n.jot ? `<p class="small pre" style="margin:6px 0 0">${e(n.jot)}</p>` : ''}${(n.live || []).map(x => `<p class="small" style="margin:4px 0 0">${e(x.x)}</p>`).join('')}</div>`; }).join('')}</section>` : ''}
         ${res.map(i => `<section class="rp-sec rp-res"><p class="tiny muted" style="margin:0 0 6px">${CG.TOOLS[i.t].name}${times[i.t] > 1 ? `・第 ${i._n} 次` : ''}${i.s ? `・第 ${e(i.s)} 次諮詢` : ''}</p>
-          <div class="frame">${CG.renderResult(i.result)}</div>
+          <div class="shot"><div class="frame">${CG.renderResult(i.result)}</div></div>
+          <p class="noprint" style="margin:6px 0 0;text-align:right"><button class="linkbtn" data-jpg="${e(c.code)}-${e(CG.TOOLS[i.t].name)}-${CG.fmtDate(i.result.at).replace(/\//g, '')}">下載圖片</button></p>
           ${i.t === 'family' ? `<p class="sec mt">正式家系圖</p>${CG.genogram(i.result.d.people)}` : ''}</section>`).join('')}
         ${CG.creditFor(res.map(i => i.t)) ? `<p class="credit">${e(CG.creditFor(res.map(i => i.t)))}</p>` : ''}
       </article>`;
@@ -239,11 +240,11 @@
   function resultHTML(c, it) {
     const r = it.result;
     return `<button class="back" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
-      <div class="resplit wide1"><div><div class="frame">${CG.renderResult(r)}</div>${CG.CREDIT[r.t] ? `<p class="credit">${e(CG.CREDIT[r.t])}</p>` : ''}
+      <div class="resplit wide1"><div><div class="shot"><div class="frame">${CG.renderResult(r)}</div>${CG.CREDIT[r.t] ? `<p class="credit">${e(CG.CREDIT[r.t])}</p>` : ''}</div>
         ${r.t === 'family' ? `<section class="mt"><div class="row"><p class="sec grow" style="margin:0">正式家系圖（給督導）</p><button class="btn white noprint" data-geno>下載圖片</button></div><div id="geno" style="margin-top:10px">${CG.genogram(r.d.people)}</div></section>` : ''}</div>
       <div>${r.ok ? `<p class="tiny muted" style="margin:0 0 12px">✓ 個案於 ${CG.fmtDate(r.ok)} 同意進行</p>` : ''}<p class="sec">文字摘要</p><p class="quote small">${e(CG.summary(r.t, r.d))}</p>
       ${r.note ? `<p class="sec mt">個案的話</p><p class="quote small">${e(r.note)}</p>` : ''}
-      <div class="row wrap mt noprint"><button class="btn white" data-cs>複製摘要</button><button class="btn white" data-pr>列印 / PDF</button></div>
+      <div class="row wrap mt noprint"><button class="btn white" data-cs>複製摘要</button><button class="btn white" data-jpg="${e(c.code)}-${e(CG.TOOLS[r.t].name)}-${CG.fmtDate(r.at).replace(/\//g, '')}">下載圖片</button><button class="btn white" data-pr>列印 / PDF</button></div>
       <p class="mt noprint"><button class="linkbtn" data-delr style="color:var(--accent)">刪除這筆結果</button></p></div></div>`;
   }
 
@@ -269,6 +270,7 @@
     on('[data-ext]', () => extSheet(c));
     on('[data-note]', el => go(c.code, null, false, el.dataset.note));
     if (curNote(c)) bindNote(c, curNote(c));
+    on('[data-jpg]', el => shotJpg(el, el.dataset.jpg));
     on('[data-casefile]', () => download(`個案檔-${c.code}-${stamp()}.json`, { type: 'cg-case', v: 1, exported: Date.now(), counselor: D.settings.name, case: c }));
     if (rep) on('[data-pr]', () => window.print());
     if (item) {
@@ -566,6 +568,19 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
     on('[data-ndel]', async () => { if (await CG.ask('刪除這次晤談？', '現場筆記、素材和記錄表都會一起刪除。', '刪除')) { c.notes = c.notes.filter(x => x !== n); D.deleted = Object.assign(D.deleted || {}, { ['n:' + n.id]: Date.now() }); save(); go(c.code); } });
   }
   // 把正式家系圖存成 PNG
+  // 把一張結果卡存成 JPG（畫面上看到什麼就存什麼：眼睛關著時，名字也會是遮蔽的）
+  const loadJs = src => new Promise((ok, no) => { if (window.html2canvas) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+  async function shotJpg(btn, name) {
+    const box = btn.closest('.rp-res, .resplit').querySelector('.shot'); if (!box) return;
+    const label = btn.textContent; btn.disabled = true; btn.textContent = '產生中…';
+    try {
+      await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'); await document.fonts.ready;
+      const cv = await window.html2canvas(box, { scale: 2, backgroundColor: '#FFFDF8', useCORS: true });
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .92));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.jpg`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (x) { toast('圖片沒有存成功，可以改用列印 / PDF'); }
+    btn.disabled = false; btn.textContent = label;
+  }
   function svgToPng(svg, name) {
     const xml = new XMLSerializer().serializeToString(svg), vb = svg.viewBox.baseVal, sc = 2;
     const img = new Image();
