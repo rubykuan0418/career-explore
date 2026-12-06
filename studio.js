@@ -198,7 +198,7 @@
       ${profileHTML(c)}
       <div class="row wrap mt"><button class="btn white" data-report>個案報告</button><button class="btn white" data-addnote>${IC.plus}新的晤談</button><button class="btn white" data-ext>${IC.plus}外部測驗結果</button></div>
       ${(c.notes || []).length ? `<p class="sec mt">晤談紀錄</p><div class="stack">${c.notes.slice().sort((a, b) => b.date.localeCompare(a.date)).map(n => `
-        <button class="listrow notebtn" data-note="${e(n.id)}"><span class="grow"><b>${n.s ? '第 ' + e(n.s) + ' 次・' : ''}${e(n.date.replace(/-/g, '/'))}</b>${n.topic ? `<span class="muted">・${e(n.topic)}</span>` : ''}<br><span class="tiny muted">${e((nv(n).proc || (n.live || []).map(x => x.x).join(' ') || '').replace(/\s+/g, ' ').slice(0, 60))}</span></span>${n.ok ? '' : '<span class="chip bg-butter">草稿</span>'}${IC.next}</button>`).join('')}</div>` : ''}
+        <button class="listrow notebtn" data-note="${e(n.id)}"><span class="grow"><b>${n.s ? '第 ' + e(n.s) + ' 次・' : ''}${e(n.date.replace(/-/g, '/'))}</b>${n.topic ? `<span class="muted">・${e(n.topic)}</span>` : ''}<br><span class="tiny muted">${e((nv(n).proc || n.jot || n.plan || (n.live || []).map(x => x.x).join(' ') || '').replace(/\s+/g, ' ').slice(0, 60))}</span></span>${n.ok ? '' : '<span class="chip bg-butter">草稿</span>'}${IC.next}</button>`).join('')}</div>` : ''}
       <p class="sec mt">指派紀錄</p>
       ${items.length ? `<div class="itemgrid">${items.map(it => { const T = CG.TOOLS[it.t]; return `
         <button class="listrow" data-i="${e(it.id)}"><i class="dot bg-${T.color}"></i>
@@ -228,7 +228,7 @@
           <p class="small muted" style="margin:4px 0 0">${span ? '期間 ' + span + '・' : ''}${res.length} 份工具結果・${notes.length} 筆晤談紀錄・諮詢師 ${e(D.settings.name)}</p></header>
         ${c.note ? `<section class="rp-sec"><h2 class="serif">備註</h2><p class="pre">${e(c.note)}</p></section>` : ''}
         ${c.closed && c.closeSum ? `<section class="rp-sec"><h2 class="serif">結案摘要</h2><p class="pre">${e(c.closeSum)}</p></section>` : ''}
-        ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => { const v = nv(n); return NSEC.some(([k]) => v[k] || v[k + 'R']) || v.topic ? noteDocHTML(c, n) : `<div class="rp-note"><b>第 ${e(n.s)} 次・${e(n.date.replace(/-/g, '/'))}・現場筆記</b>${(n.live || []).map(x => `<p class="small" style="margin:4px 0 0">${e(x.x)}</p>`).join('')}</div>`; }).join('')}</section>` : ''}
+        ${notes.length ? `<section class="rp-sec"><h2 class="serif">晤談紀錄</h2>${notes.map(n => { const v = nv(n); return NSEC.some(([k]) => v[k] || v[k + 'R']) || v.topic ? noteDocHTML(c, n) : `<div class="rp-note"><b>第 ${e(n.s)} 次・${e(n.date.replace(/-/g, '/'))}・現場筆記</b>${n.plan ? `<p class="small pre" style="margin:6px 0 0"><b>今天的安排</b>\n${e(n.plan)}</p>` : ''}${n.jot ? `<p class="small pre" style="margin:6px 0 0">${e(n.jot)}</p>` : ''}${(n.live || []).map(x => `<p class="small" style="margin:4px 0 0">${e(x.x)}</p>`).join('')}</div>`; }).join('')}</section>` : ''}
         ${res.map(i => `<section class="rp-sec rp-res"><p class="tiny muted" style="margin:0 0 6px">${CG.TOOLS[i.t].name}${times[i.t] > 1 ? `・第 ${i._n} 次` : ''}${i.s ? `・第 ${e(i.s)} 次諮詢` : ''}</p>
           <div class="frame">${CG.renderResult(i.result)}</div>
           ${i.t === 'family' ? `<p class="sec mt">正式家系圖</p>${CG.genogram(i.result.d.people)}` : ''}</section>`).join('')}
@@ -299,12 +299,15 @@
     if (!dst || dst === src) return;
     if (await CG.ask(`把 ${src.code} 合併到 ${dst.code}？`, `${src.code} 的指派、結果和晤談記錄會移到 ${dst.code}，${src.code} 這個代號會移除；個案手上的舊連結仍然有效。`, '合併')) mergeCase(src, dst);
   }
+  const ALIASES = ['Amber', 'Aria', 'Ash', 'Bella', 'Blair', 'Brooke', 'Cara', 'Cleo', 'Cora', 'Daisy', 'Dana', 'Eden', 'Elle', 'Emma', 'Eva', 'Fay', 'Fern', 'Gemma', 'Grace', 'Hana', 'Hazel', 'Iris', 'Ivy', 'Jade', 'June', 'Kai', 'Lena', 'Lily', 'Luna', 'Mia', 'Mila', 'Nora', 'Olive', 'Pearl', 'Quinn', 'Rae', 'Rose', 'Ruth', 'Sage', 'Sky', 'Tess', 'Vera', 'Wren', 'Yuki', 'Zoe',
+    'Adam', 'Alex', 'Ben', 'Blake', 'Cole', 'Dean', 'Eli', 'Evan', 'Finn', 'Gabe', 'Hugo', 'Ian', 'Jack', 'Jay', 'Joel', 'Kent', 'Leo', 'Liam', 'Luke', 'Max', 'Milo', 'Neil', 'Noah', 'Owen', 'Paul', 'Ray', 'Reid', 'Ryan', 'Sam', 'Seth', 'Theo', 'Toby', 'Wade', 'Will', 'Zack'];
   function editCase(c) {
     const s = sheet(`<h3>${c ? '編輯個案' : '新增個案'}</h3>
       <label class="lab" for="cd">個案代號</label><input class="field" id="cd" value="${e(c ? c.code : nextCode())}">
       <p class="tiny muted" style="margin:4px 0 0">${c ? '改代號後，個案手上的舊連結仍然有效。' : '已自動編號，也可以自己改。'}</p>
       <label class="lab mt" for="nk">個案看到的稱呼</label><input class="field" id="nk" value="${e(c ? c.nick : '')}" placeholder="例如 小安">
       <label class="lab mt" for="al">化名（記錄表用）</label><input class="field" id="al" value="${e(c && c.alias || '')}" placeholder="例如 Kate">
+      <div class="row wrap" id="alsug" style="gap:6px;margin-top:8px"></div>
       <label class="lab mt" for="nx">下次晤談</label><input class="field" type="datetime-local" id="nx" value="${e(c && c.nextAt || '')}">
       <label class="checkrow mt"><input type="checkbox" id="pe" ${c && c.peer ? 'checked' : ''}> 同儕晤談練習</label>
       <label class="lab mt" for="nt">備註（只有你看得到）</label><textarea class="field" id="nt">${e(c ? c.note : '')}</textarea>
@@ -315,6 +318,11 @@
       ${c && D.cases.length > 1 ? `<details class="mt"><summary class="small">合併到另一個個案</summary>
         <div class="row mt"><select class="field grow" id="mg">${D.cases.filter(x => x !== c).sort((a, b) => a.code.localeCompare(b.code)).map(x => `<option value="${e(x.code)}" ${x.code === c.dup ? 'selected' : ''}>${e(x.code)}　${e(x.nick || x.alias || '')}</option>`).join('')}</select><button class="btn white" id="mgo">合併</button></div></details>` : ''}
       ${c ? '<p class="center"><button class="linkbtn" id="del" style="color:var(--accent)">刪除這個個案</button></p>' : ''}`);
+    const sug = () => { const used = new Set(D.cases.map(x => x.alias).filter(Boolean)), pool = ALIASES.filter(a => !used.has(a)).sort(() => Math.random() - .5).slice(0, 5);
+      s.querySelector('#alsug').innerHTML = pool.map(a => `<button class="chip" data-al="${a}">${a}</button>`).join('') + `<button class="linkbtn" data-alre>換一批</button>`;
+      s.querySelectorAll('[data-al]').forEach(b => b.onclick = () => { s.querySelector('#al').value = b.dataset.al; });
+      s.querySelector('[data-alre]').onclick = sug; };
+    sug();
     const mgo = s.querySelector('#mgo'); if (mgo) mgo.onclick = () => askMerge(c, D.cases.find(x => x.code === s.querySelector('#mg').value));
     const clc = s.querySelector('#cl'); if (clc) clc.onchange = () => { s.querySelector('#clbox').hidden = !clc.checked; };
     s.querySelector('#ok').onclick = () => {
@@ -422,19 +430,21 @@
   const LIVE_T = [['q', '原話'], ['o', '觀察'], ['n', '筆記']];
   const liveHTML = x => `<div class="lv lv-${x.t}" data-lv="${e(x.id)}"><span class="lv-tm">${new Date(x.at).toTimeString().slice(0, 5)}</span>
     <span class="lv-x" contenteditable="true" spellcheck="false">${e(x.x)}</span><button class="lv-del" data-lvdel="${e(x.id)}" aria-label="刪除">×</button></div>`;
+  const prevNext = (c, n) => { const p = (c.notes || []).filter(x => x !== n && (+x.s || 0) < (+n.s || 0)).sort((a, b) => (+b.s) - (+a.s))[0]; return p ? nv(p).next || '' : ''; };
   function noteHTML(c, n0) {
     const n = nv(n0), live = n.live || [], hasForm = NSEC.some(([k]) => n[k] || n[k + 'R']) || n.topic || n.goal;
-    const tab = noteTab || (hasForm ? 'form' : live.length || n.raw ? 'raw' : 'live');
-    const tabs = [['live', '現場筆記', live.length], ['raw', '素材', (n.raw ? 1 : 0) + (n.photos || []).length], ['form', '記錄表', 0]];
+    const tab = noteTab || (hasForm ? 'form' : 'live');
+    const tabs = [['live', '現場筆記', live.length + (n.jot ? 1 : 0)], ['raw', '素材', (n.raw ? 1 : 0) + (n.photos || []).length], ['form', '記錄表', 0]];
     return `<button class="back noprint" data-detail>${IC.back}${e(c.code)} ${e(CG.pn(c.nick))}</button>
       <div class="noprint">
       <div class="row wrap" style="align-items:flex-end;gap:10px"><div class="grow"><p class="sec" style="margin:0">${e(n.date.replace(/-/g, '/'))}</p><h1 class="serif" style="font-size:28px">第 ${e(n.s)} 次晤談</h1></div>
         <span class="chip ${n.ok ? 'bg-sage' : 'bg-butter'}">${n.ok ? '已確認' : '草稿'}</span></div>
       <div class="ntabs" role="tablist">${tabs.map(([k, l, cnt]) => `<button role="tab" aria-selected="${k === tab}" data-ntab="${k}">${l}${cnt ? `<small>${cnt}</small>` : ''}</button>`).join('')}</div>
       ${tab === 'live' ? `
-        <div class="livebox"><div class="lvtype" role="radiogroup">${LIVE_T.map(([k, l], i) => `<button data-lvt="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
-          <textarea class="field" id="lvin" rows="2" placeholder="按 Enter 記下"></textarea></div>
-        <div class="lvlist" id="lvlist">${live.slice().reverse().map(liveHTML).join('')}</div>`
+        <div class="planbox"><div class="row"><span class="lab grow" style="margin:0">今天的安排</span>${!n.plan && prevNext(c, n0) ? `<button class="linkbtn" data-plannext>帶入上次的下次目標</button>` : ''}</div>
+          ${ta('plan', n.plan, '目標、時間安排、想問的幾個問題', 6)}</div>
+        <div class="jotbox"><span class="lab">晤談紀錄</span>${ta('jot', n.jot, '一路往下記就好', 18)}</div>
+        ${live.length ? `<details class="mt"><summary class="small muted">之前的快速記錄（${live.length}）</summary><div class="lvlist" id="lvlist">${live.slice().reverse().map(liveHTML).join('')}</div></details>` : ''}`
       : tab === 'raw' ? `
         <label class="lab" for="rawin">逐字稿或 AI 摘要</label>${ta('raw', n.raw, '直接貼上整段', 10)}
         <div class="row wrap mt"><label class="btn white" for="rawf">上傳文字檔</label><input type="file" id="rawf" accept=".txt,.md,text/plain,text/markdown" hidden>
@@ -470,7 +480,7 @@
   // 給私人 Claude 的整理指令（依 CDA 晤談記錄表）
   const AI_KEYS = [['topic', '本次晤談主題'], ['goal', '本次晤談目標'], ...NSEC.flatMap(([k, t], i) => [[k, `${i + 1} ${t}｜內容紀錄`], [k + 'R', `${i + 1} ${t}｜諮詢反思`]])];
   function aiPrompt(c, n) {
-    const live = (n.live || []).map(x => `${new Date(x.at).toTimeString().slice(0, 5)} [${LIVE_T.find(t => t[0] === x.t)[1]}] ${x.x}`).join('\n');
+    const live = [n.plan ? `【今天的安排】\n${n.plan}` : '', n.jot ? `【晤談紀錄】\n${n.jot}` : '', (n.live || []).map(x => `${new Date(x.at).toTimeString().slice(0, 5)} [${LIVE_T.find(t => t[0] === x.t)[1]}] ${x.x}`).join('\n')].filter(Boolean).join('\n\n');
     const prev = (c.notes || []).filter(x => x !== n && (+x.s || 0) < (+n.s || 0)).sort((a, b) => (+a.s) - (+b.s)).map(x => `第 ${x.s} 次：主題 ${x.topic || '—'}；下次目標 ${nv(x).next || '—'}`).join('\n');
     return `請幫我把一次生涯諮詢晤談整理成 CDA「個案晤談記錄表」。我是 CDA 實習諮詢師，這是第 ${n.s} 次晤談（${n.date}）${c.peer ? '，同儕晤談練習' : ''}。
 
@@ -518,27 +528,13 @@ ${(n.photos || []).length ? `\n（另外附上 ${n.photos.length} 張手寫筆�
     const later = () => { if (st()) st().textContent = '儲存中…'; clearTimeout(t); t = setTimeout(() => { save(); if (st()) st().textContent = '已自動儲存 ' + new Date().toTimeString().slice(0, 5); }, 600); };
     const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
     document.querySelectorAll('.ntext').forEach(grow);
-    document.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { if (el.tagName === 'TEXTAREA') grow(el); n[el.dataset.f] = el.value; later(); }));
+    // 每打一個字就先存進這台電腦，上傳雲端則等停下來再一起送
+    document.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { if (el.tagName === 'TEXTAREA') grow(el); n[el.dataset.f] = el.value; n.mod = Date.now(); saveAll(true); later(); }));
+    on('[data-plannext]', () => { n.plan = '本次目標（上次訂的）：\n' + prevNext(c, n) + '\n\n'; save(); render(); const el = document.querySelector('[data-f="plan"]'); if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; } });
     on('[data-ntab]', el => { noteTab = el.dataset.ntab; render(); });
     // 現場筆記
-    const lvin = document.getElementById('lvin');
-    if (lvin) {
-      let type = 'q';
-      on('[data-lvt]', el => { type = el.dataset.lvt; document.querySelectorAll('[data-lvt]').forEach(b => b.setAttribute('aria-pressed', b === el)); lvin.focus(); });
-      lvin.focus();
-      lvin.addEventListener('keydown', ev => {
-        if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
-        ev.preventDefault(); const v = lvin.value.trim(); if (!v) return;
-        const x = { id: CG.rid(), t: type, x: type === 'q' && !/^[「"]/.test(v) ? '「' + v.replace(/」\s*/, '」 ') + (v.includes('」') ? '' : '」') : v, at: Date.now() };
-        n.live = n.live || []; n.live.push(x); lvin.value = ''; save();
-        document.getElementById('lvlist').insertAdjacentHTML('afterbegin', liveHTML(x)); bindLive();
-      });
-      const bindLive = () => {
-        document.querySelectorAll('[data-lv] .lv-x').forEach(el => { if (el._b) return; el._b = 1; el.addEventListener('input', () => { const x = n.live.find(y => y.id === el.parentNode.dataset.lv); if (x) { x.x = el.textContent; later(); } }); });
-        document.querySelectorAll('[data-lvdel]').forEach(el => { if (el._b) return; el._b = 1; el.onclick = () => { n.live = n.live.filter(y => y.id !== el.dataset.lvdel); el.parentNode.remove(); save(); }; });
-      };
-      bindLive();
-    }
+    document.querySelectorAll('[data-lv] .lv-x').forEach(el => el.addEventListener('input', () => { const x = (n.live || []).find(y => y.id === el.parentNode.dataset.lv); if (x) { x.x = el.textContent; later(); } }));
+    document.querySelectorAll('[data-lvdel]').forEach(el => { el.onclick = () => { n.live = n.live.filter(y => y.id !== el.dataset.lvdel); el.parentNode.remove(); save(); }; });
     // 素材
     const rawf = document.getElementById('rawf');
     if (rawf) rawf.onchange = async () => { const f = rawf.files[0]; if (!f) return; const txt = await f.text(); n.raw = (n.raw ? n.raw + '\n\n' : '') + txt; save(); render(); toast('已加入逐字稿'); };

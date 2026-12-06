@@ -592,3 +592,8 @@ textarea.ftext{min-height:200px}
 .explain li{margin-bottom:4px}
 .dupnote{margin-top:10px;padding:12px 14px;border-radius:14px 10px 15px 9px;background:var(--card);border:1px dashed var(--line);line-height:1.6}
 .dupnote .btn{min-height:38px;padding:6px 14px;font-size:14px}
+.planbox{background:var(--card);border:1px solid var(--line);border-radius:20px 12px 22px 10px;padding:12px 14px}
+.planbox .field{border:0;background:transparent;padding:6px 2px;font-size:16px;line-height:1.7;min-height:120px}
+.planbox .field:focus,.jotbox .field:focus{outline:none}
+.jotbox{margin-top:14px}
+.jotbox .field{font-size:17px;line-height:1.8;min-height:55vh;padding:14px 16px}
